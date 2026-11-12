@@ -685,9 +685,14 @@ export default function Assembly() {
                   <p className="text-green-300 font-semibold">Video is ready!</p>
                   <p className="text-green-500 text-xs mt-0.5">{p.video_path}</p>
                 </div>
-                <a href={api.downloadURL(id!)} download className="btn-primary text-sm">
-                  Download .mp4
-                </a>
+                <div className="flex items-center gap-2">
+                  <a href={api.captionsURL(id!)} download className="btn-secondary text-sm" title="Subtitles for YouTube upload">
+                    Captions .srt
+                  </a>
+                  <a href={api.downloadURL(id!)} download className="btn-primary text-sm">
+                    Download .mp4
+                  </a>
+                </div>
               </div>
               <video
                 key={id}

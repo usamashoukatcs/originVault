@@ -38,6 +38,7 @@ export const api = {
     req<{ status: string }>('POST', `/projects/${id}/assemble`),
   downloadURL: (id: string) => `${BASE}/projects/${id}/download`,
   streamURL:   (id: string) => `${BASE}/projects/${id}/stream`,
+  captionsURL: (id: string) => `${BASE}/projects/${id}/captions`,
 
   // Cue selection
   selectClip: (

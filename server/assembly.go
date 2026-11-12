@@ -480,6 +480,48 @@ func handleStreamVideo(w http.ResponseWriter, r *http.Request) {
 	http.ServeContent(w, r, p.VideoPath, info.ModTime(), f)
 }
 
+// handleDownloadCaptions serves an SRT subtitle file for the long-form video,
+// built from the voiceover's word timestamps. If the timestamps were not saved
+// during voiceover generation, they are transcribed now and cached.
+func handleDownloadCaptions(w http.ResponseWriter, r *http.Request) {
+	id := r.PathValue("id")
+	p, err := store.GetProject(id)
+	if err != nil {
+		jsonErr(w, 404, err.Error())
+		return
+	}
+	voicePath := filepath.Join(p.OutputDir, "voiceover.mp3")
+	tsPath := filepath.Join(p.OutputDir, "voiceover_timestamps.json")
+
+	var words []pipeline.WordTimestamp
+	if data, err := os.ReadFile(tsPath); err == nil {
+		if err := json.Unmarshal(data, &words); err != nil {
+			jsonErr(w, 500, fmt.Sprintf("cannot parse timestamps: %v", err))
+			return
+		}
+	} else {
+		if _, err := os.Stat(voicePath); err != nil {
+			jsonErr(w, 400, "voiceover not generated yet")
+			return
+		}
+		words, err = pipeline.TranscribeWithTimestamps(cfg.OpenAIAPIKey, voicePath)
+		if err != nil {
+			jsonErr(w, 502, fmt.Sprintf("transcription failed: %s", shortErr(err)))
+			return
+		}
+		data, _ := json.MarshalIndent(words, "", "  ")
+		os.WriteFile(tsPath, data, 0644)
+	}
+	if len(words) == 0 {
+		jsonErr(w, 400, "no words found in voiceover")
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/x-subrip; charset=utf-8")
+	w.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=\"%s.srt\"", sanitize(p.Title)))
+	io.WriteString(w, pipeline.BuildSRT(words))
+}
+
 func sanitize(title string) string {
 	var b strings.Builder
 	for _, c := range strings.ToLower(title) {
