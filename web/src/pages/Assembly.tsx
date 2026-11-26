@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api'
 import type { BlogPostResult, Chapter, Overlay, Project, ThumbnailPromptResult } from '../types'
+import { DESCRIPTION_MAX, TITLE_MAX, formatChapters, hasGuessedTimestamps, uploadDescription, uploadTags } from '../upload'
 
 export default function Assembly() {
   const { id } = useParams<{ id: string }>()
@@ -508,6 +509,57 @@ export default function Assembly() {
           </div>
         )}
 
+        {/* Upload kit — everything to paste into YouTube Studio */}
+        {p?.title && p.description && (() => {
+          const description = uploadDescription(p.description, chapters)
+          const { tags, dropped } = uploadTags(p.keywords ?? [])
+          const warnings: string[] = []
+          if (p.title.length > TITLE_MAX) warnings.push(`Title is ${p.title.length} characters; YouTube allows ${TITLE_MAX}.`)
+          if (description.length > DESCRIPTION_MAX) warnings.push(`Description is ${description.length} characters; YouTube allows ${DESCRIPTION_MAX}.`)
+          if (!chapters.length && hasGuessedTimestamps(p.description)) warnings.push('The description has timestamps guessed before the voiceover existed. Generate chapters above to replace them with real ones.')
+          if (dropped.length) warnings.push(`${dropped.length} tag(s) left out to stay under 500 characters: ${dropped.join(', ')}`)
+          return (
+            <div className="card p-5 space-y-4">
+              <div className="flex items-center justify-between flex-wrap gap-3">
+                <div>
+                  <h2 className="text-sm font-semibold text-gray-300 uppercase tracking-wider">Upload Kit</h2>
+                  <p className="text-xs text-gray-500 mt-0.5">Title, description and tags ready to paste into YouTube Studio</p>
+                </div>
+                <button
+                  className="btn-secondary text-sm"
+                  onClick={() => copyText(`${p.title}\n\n${description}\n\nTags: ${tags.join(', ')}`, 'kit-all')}
+                >
+                  {copied === 'kit-all' ? '✓ Copied' : 'Copy All'}
+                </button>
+              </div>
+              {warnings.length > 0 && (
+                <ul className="bg-amber-950 border border-amber-800 rounded-lg px-4 py-3 text-amber-300 text-xs space-y-1 list-disc list-inside">
+                  {warnings.map((w, i) => <li key={i}>{w}</li>)}
+                </ul>
+              )}
+              <PromptBox label="Title" sublabel={`${p.title.length}/${TITLE_MAX}`} text={p.title} copyKey="kit-title" copied={copied} onCopy={copyText} />
+              <PromptBox
+                label="Description"
+                sublabel={`${description.length}/${DESCRIPTION_MAX}${chapters.length ? ' · with real chapters' : ''}`}
+                text={description}
+                copyKey="kit-desc"
+                copied={copied}
+                onCopy={copyText}
+              />
+              {tags.length > 0 && (
+                <PromptBox
+                  label="Tags"
+                  sublabel={`${tags.length} tags · paste into the Tags field`}
+                  text={tags.join(', ')}
+                  copyKey="kit-tags"
+                  copied={copied}
+                  onCopy={copyText}
+                />
+              )}
+            </div>
+          )
+        })()}
+
         {/* Blog Post — generate + publish to WordPress */}
         {p?.script && (
           <div className="card p-5 space-y-4">
@@ -811,15 +863,6 @@ export default function Assembly() {
       </main>
     </div>
   )
-}
-
-// formatChapters renders chapters as YouTube description lines, e.g. "1:05 The Launch".
-function formatChapters(chapters: Chapter[]): string {
-  return chapters.map(c => {
-    const t = Math.max(0, Math.floor(c.start))
-    const h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), sec = String(t % 60).padStart(2, '0')
-    return `${h ? `${h}:${String(m).padStart(2, '0')}` : m}:${sec} ${c.title}`
-  }).join('\n')
 }
 
 function PromptBox({
