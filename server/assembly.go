@@ -480,9 +480,37 @@ func handleStreamVideo(w http.ResponseWriter, r *http.Request) {
 	http.ServeContent(w, r, p.VideoPath, info.ModTime(), f)
 }
 
+// loadWordTimestamps returns the voiceover's word timestamps. If they were not
+// saved during voiceover generation, they are transcribed now and cached.
+// The int is the HTTP status to use when err is non-nil.
+func loadWordTimestamps(p *Project) ([]pipeline.WordTimestamp, int, error) {
+	voicePath := filepath.Join(p.OutputDir, "voiceover.mp3")
+	tsPath := filepath.Join(p.OutputDir, "voiceover_timestamps.json")
+
+	var words []pipeline.WordTimestamp
+	if data, err := os.ReadFile(tsPath); err == nil {
+		if err := json.Unmarshal(data, &words); err != nil {
+			return nil, 500, fmt.Errorf("cannot parse timestamps: %v", err)
+		}
+	} else {
+		if _, err := os.Stat(voicePath); err != nil {
+			return nil, 400, fmt.Errorf("voiceover not generated yet")
+		}
+		words, err = pipeline.TranscribeWithTimestamps(cfg.OpenAIAPIKey, voicePath)
+		if err != nil {
+			return nil, 502, fmt.Errorf("transcription failed: %s", shortErr(err))
+		}
+		data, _ := json.MarshalIndent(words, "", "  ")
+		os.WriteFile(tsPath, data, 0644)
+	}
+	if len(words) == 0 {
+		return nil, 400, fmt.Errorf("no words found in voiceover")
+	}
+	return words, 0, nil
+}
+
 // handleDownloadCaptions serves an SRT subtitle file for the long-form video,
-// built from the voiceover's word timestamps. If the timestamps were not saved
-// during voiceover generation, they are transcribed now and cached.
+// built from the voiceover's word timestamps.
 func handleDownloadCaptions(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
 	p, err := store.GetProject(id)
@@ -490,36 +518,62 @@ func handleDownloadCaptions(w http.ResponseWriter, r *http.Request) {
 		jsonErr(w, 404, err.Error())
 		return
 	}
-	voicePath := filepath.Join(p.OutputDir, "voiceover.mp3")
-	tsPath := filepath.Join(p.OutputDir, "voiceover_timestamps.json")
-
-	var words []pipeline.WordTimestamp
-	if data, err := os.ReadFile(tsPath); err == nil {
-		if err := json.Unmarshal(data, &words); err != nil {
-			jsonErr(w, 500, fmt.Sprintf("cannot parse timestamps: %v", err))
-			return
-		}
-	} else {
-		if _, err := os.Stat(voicePath); err != nil {
-			jsonErr(w, 400, "voiceover not generated yet")
-			return
-		}
-		words, err = pipeline.TranscribeWithTimestamps(cfg.OpenAIAPIKey, voicePath)
-		if err != nil {
-			jsonErr(w, 502, fmt.Sprintf("transcription failed: %s", shortErr(err)))
-			return
-		}
-		data, _ := json.MarshalIndent(words, "", "  ")
-		os.WriteFile(tsPath, data, 0644)
-	}
-	if len(words) == 0 {
-		jsonErr(w, 400, "no words found in voiceover")
+	words, code, err := loadWordTimestamps(p)
+	if err != nil {
+		jsonErr(w, code, err.Error())
 		return
 	}
 
 	w.Header().Set("Content-Type", "application/x-subrip; charset=utf-8")
 	w.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=\"%s.srt\"", sanitize(p.Title)))
 	io.WriteString(w, pipeline.BuildSRT(words))
+}
+
+// handleGenerateChapters splits the script into sections, finds where each
+// starts in the voiceover and asks Claude for chapter titles. The result is
+// saved on the project so it can be pasted into the YouTube description.
+func handleGenerateChapters(w http.ResponseWriter, r *http.Request) {
+	id := r.PathValue("id")
+	p, err := store.GetProject(id)
+	if err != nil {
+		jsonErr(w, 404, err.Error())
+		return
+	}
+	if p.Script == "" {
+		jsonErr(w, 400, "script not generated yet")
+		return
+	}
+	words, code, err := loadWordTimestamps(p)
+	if err != nil {
+		jsonErr(w, code, err.Error())
+		return
+	}
+
+	// about one chapter every 90 seconds, between 4 and 10
+	duration := words[len(words)-1].End
+	n := min(max(int(duration/90), 4), 10)
+	sections := pipeline.SplitChapterSections(p.Script, words, n)
+	if len(sections) < 3 {
+		jsonErr(w, 400, "video is too short for chapters (YouTube needs at least 3 of 10s or more)")
+		return
+	}
+	titles, err := pipeline.GenerateChapterTitles(cfg.AnthropicAPIKey, p.Title, sections)
+	if err != nil {
+		jsonErr(w, 502, fmt.Sprintf("failed to generate chapter titles: %s", shortErr(err)))
+		return
+	}
+	chapters := make([]pipeline.Chapter, len(sections))
+	for i, s := range sections {
+		chapters[i] = pipeline.Chapter{Start: s.Start, Title: titles[i]}
+	}
+
+	proj, _ := store.GetProject(id)
+	proj.Chapters = chapters
+	if err := store.SaveProject(proj); err != nil {
+		jsonErr(w, 500, fmt.Sprintf("failed to save project: %v", err))
+		return
+	}
+	jsonOK(w, map[string]any{"chapters": chapters, "text": pipeline.FormatChapters(chapters)})
 }
 
 func sanitize(title string) string {

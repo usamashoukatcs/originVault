@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api'
-import type { BlogPostResult, Overlay, Project, ThumbnailPromptResult } from '../types'
+import type { BlogPostResult, Chapter, Overlay, Project, ThumbnailPromptResult } from '../types'
 
 export default function Assembly() {
   const { id } = useParams<{ id: string }>()
@@ -20,6 +20,11 @@ export default function Assembly() {
   const [generatingThumb, setGeneratingThumb] = useState(false)
   const [thumbError, setThumbError] = useState('')
   const [copied, setCopied] = useState<string>('')
+
+  // YouTube chapters state
+  const [chapters, setChapters] = useState<Chapter[]>([])
+  const [generatingChapters, setGeneratingChapters] = useState(false)
+  const [chaptersError, setChaptersError] = useState('')
 
   // Blog post state
   const [blogPost, setBlogPost] = useState<BlogPostResult | null>(null)
@@ -59,6 +64,7 @@ export default function Assembly() {
         setScriptDraft(p.script ?? '')
         setLog(p.status_log ?? [])
         setBlogPost(p.blog_post ?? null)
+        setChapters(p.chapters ?? [])
         setAssemblingShorts(p.shorts_status === 'assembling')
         setLoading(false)
       })
@@ -179,6 +185,21 @@ export default function Assembly() {
     navigator.clipboard.writeText(text)
     setCopied(key)
     setTimeout(() => setCopied(''), 2000)
+  }
+
+  async function handleGenerateChapters() {
+    if (!id) return
+    setGeneratingChapters(true)
+    setChaptersError('')
+    try {
+      const result = await api.generateChapters(id)
+      setChapters(result.chapters)
+      setProject(p => p ? { ...p, chapters: result.chapters } : p)
+    } catch (e: any) {
+      setChaptersError(e.message || 'Failed to generate chapters')
+    } finally {
+      setGeneratingChapters(false)
+    }
   }
 
   async function handleGenerateBlogPost() {
@@ -456,6 +477,33 @@ export default function Assembly() {
                 </div>
 
               </div>
+            )}
+          </div>
+        )}
+
+        {/* YouTube chapters — timestamps from the voiceover, titles from Claude */}
+        {p?.script && ['voice_done', 'assembling', 'done'].includes(p.status) && (
+          <div className="card p-5 space-y-4">
+            <div className="flex items-center justify-between flex-wrap gap-3">
+              <div>
+                <h2 className="text-sm font-semibold text-gray-300 uppercase tracking-wider">YouTube Chapters</h2>
+                <p className="text-xs text-gray-500 mt-0.5">Timestamps matched to the voiceover — paste them into the video description</p>
+              </div>
+              <button className="btn-primary text-sm" disabled={generatingChapters} onClick={handleGenerateChapters}>
+                {generatingChapters ? 'Generating...' : chapters.length ? 'Regenerate' : 'Generate'}
+              </button>
+            </div>
+            {chaptersError && <p className="text-red-400 text-sm">{chaptersError}</p>}
+            {generatingChapters && <p className="text-gray-400 text-sm animate-pulse">Finding section starts and writing titles...</p>}
+            {chapters.length > 0 && (
+              <PromptBox
+                label="Chapters"
+                sublabel={`${chapters.length} chapters`}
+                text={formatChapters(chapters)}
+                copyKey="chapters"
+                copied={copied}
+                onCopy={copyText}
+              />
             )}
           </div>
         )}
@@ -765,6 +813,15 @@ export default function Assembly() {
   )
 }
 
+// formatChapters renders chapters as YouTube description lines, e.g. "1:05 The Launch".
+function formatChapters(chapters: Chapter[]): string {
+  return chapters.map(c => {
+    const t = Math.max(0, Math.floor(c.start))
+    const h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), sec = String(t % 60).padStart(2, '0')
+    return `${h ? `${h}:${String(m).padStart(2, '0')}` : m}:${sec} ${c.title}`
+  }).join('\n')
+}
+
 function PromptBox({
   label, sublabel, text, copyKey, copied, onCopy,
 }: {
@@ -790,7 +847,7 @@ function PromptBox({
         </button>
       </div>
       <div
-        className="bg-gray-950 border border-gray-800 rounded-lg p-3 text-xs text-gray-300 leading-relaxed cursor-pointer hover:border-gray-600 transition-colors select-all"
+        className="bg-gray-950 border border-gray-800 rounded-lg p-3 text-xs text-gray-300 leading-relaxed whitespace-pre-wrap cursor-pointer hover:border-gray-600 transition-colors select-all"
         onClick={() => onCopy(text, copyKey)}
       >
         {text}

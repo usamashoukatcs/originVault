@@ -1,4 +1,4 @@
-import type { Project, ProjectSummary, SearchResult, Overlay, Idea, ThumbnailPromptResult, BlogPostResult } from './types'
+import type { Project, ProjectSummary, SearchResult, Overlay, Idea, ThumbnailPromptResult, BlogPostResult, Chapter } from './types'
 
 const BASE = '/api'
 
@@ -39,6 +39,8 @@ export const api = {
   downloadURL: (id: string) => `${BASE}/projects/${id}/download`,
   streamURL:   (id: string) => `${BASE}/projects/${id}/stream`,
   captionsURL: (id: string) => `${BASE}/projects/${id}/captions`,
+  generateChapters: (id: string) =>
+    req<{ chapters: Chapter[]; text: string }>('POST', `/projects/${id}/chapters`),
 
   // Cue selection
   selectClip: (

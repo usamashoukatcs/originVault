@@ -84,6 +84,11 @@ export interface ShortVideo {
   scenes: string[]
 }
 
+export interface Chapter {
+  start: number
+  title: string
+}
+
 export type ShortsStatus = '' | 'assembling' | 'done' | 'error'
 
 export interface Project {
@@ -107,6 +112,7 @@ export interface Project {
   shorts?: ShortVideo[]
   short_paths?: string[]
   shorts_status?: ShortsStatus
+  chapters?: Chapter[]
 }
 
 export type IdeaStatus = 'idea' | 'expanding' | 'ready' | 'error'
