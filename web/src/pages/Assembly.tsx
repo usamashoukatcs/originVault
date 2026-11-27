@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api'
 import type { BlogPostResult, Chapter, Overlay, Project, ThumbnailPromptResult } from '../types'
+import { checkScript } from '../scriptcheck'
 import { DESCRIPTION_MAX, TITLE_MAX, formatChapters, hasGuessedTimestamps, uploadDescription, uploadTags } from '../upload'
 
 export default function Assembly() {
@@ -42,6 +43,7 @@ export default function Assembly() {
   const [scriptDraft, setScriptDraft] = useState('')
   const [savingScript, setSavingScript] = useState(false)
   const [scriptSaved, setScriptSaved] = useState(false)
+  const scriptCheck = useMemo(() => checkScript(scriptDraft), [scriptDraft])
 
   // Overlay editor state
   const [showOverlayForm, setShowOverlayForm] = useState(false)
@@ -345,6 +347,43 @@ export default function Assembly() {
               onChange={e => { setScriptDraft(e.target.value); setScriptSaved(false) }}
               placeholder="Script will appear here after generation…"
             />
+            {scriptCheck.words > 0 && (() => {
+              const c = scriptCheck
+              const issues = c.longSentences.length + c.longParagraphs.length + c.crutches.length + c.repeatedPhrases.length
+              const mins = `${Math.floor(c.seconds / 60)}:${String(c.seconds % 60).padStart(2, '0')}`
+              return (
+                <details className="text-xs text-gray-400">
+                  <summary className="cursor-pointer select-none">
+                    {c.words.toLocaleString()} words · about {mins} of narration
+                    {issues > 0
+                      ? <span className="text-amber-400"> · {issues} thing{issues !== 1 ? 's' : ''} to tighten</span>
+                      : <span className="text-green-400"> · reads cleanly</span>}
+                  </summary>
+                  <div className="mt-2 space-y-2 pl-3 border-l border-gray-800">
+                    {c.longSentences.length > 0 && (
+                      <div>
+                        <p className="text-gray-300">Long sentences (hard to follow when spoken):</p>
+                        <ul className="list-disc list-inside">
+                          {c.longSentences.slice(0, 5).map((ls, i) => (
+                            <li key={i}>{ls.words} words: “{ls.text.slice(0, 90)}{ls.text.length > 90 ? '…' : ''}”</li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                    {c.longParagraphs.length > 0 && (
+                      <p>Long paragraphs: {c.longParagraphs.map(lp => `#${lp.index} (${lp.words} words)`).join(', ')}</p>
+                    )}
+                    {c.crutches.length > 0 && (
+                      <p>Filler words: {c.crutches.map(cr => `“${cr.phrase}” ×${cr.count}`).join(', ')}</p>
+                    )}
+                    {c.repeatedPhrases.length > 0 && (
+                      <p>Repeated phrases: {c.repeatedPhrases.map(rp => `“${rp.phrase}” ×${rp.count}`).join(', ')}</p>
+                    )}
+                    {issues === 0 && <p>No long sentences, filler pile-ups or repeated phrases found.</p>}
+                  </div>
+                </details>
+              )
+            })()}
           </div>
         )}
 
