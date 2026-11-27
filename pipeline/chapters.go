@@ -1,11 +1,8 @@
 package pipeline
 
 import (
-	"bytes"
 	"encoding/json"
 	"fmt"
-	"io"
-	"net/http"
 	"strings"
 )
 
@@ -181,38 +178,10 @@ Rules:
 %s
 Return ONLY a JSON array of %d strings, nothing else.`, videoTitle, len(sections), sb.String(), len(sections))
 
-	reqBody := claudeRequest{
-		Model:     "claude-sonnet-4-6",
-		MaxTokens: 600,
-		Messages:  []claudeMessage{{Role: "user", Content: prompt}},
-	}
-	bodyBytes, err := json.Marshal(reqBody)
+	raw, err := askClaude(apiKey, prompt, 600)
 	if err != nil {
-		return nil, fmt.Errorf("marshal failed: %w", err)
+		return nil, err
 	}
-	req, err := http.NewRequest("POST", "https://api.anthropic.com/v1/messages", bytes.NewBuffer(bodyBytes))
-	if err != nil {
-		return nil, fmt.Errorf("request create failed: %w", err)
-	}
-	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("x-api-key", apiKey)
-	req.Header.Set("anthropic-version", "2023-06-01")
-
-	resp, err := (&http.Client{}).Do(req)
-	if err != nil {
-		return nil, fmt.Errorf("Claude API call failed: %w", err)
-	}
-	defer resp.Body.Close()
-	respBytes, _ := io.ReadAll(resp.Body)
-	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("Claude API error %d: %s", resp.StatusCode, string(respBytes))
-	}
-	var claudeResp claudeResponse
-	if err := json.Unmarshal(respBytes, &claudeResp); err != nil || len(claudeResp.Content) == 0 {
-		return nil, fmt.Errorf("failed to parse Claude response")
-	}
-
-	raw := strings.TrimSpace(claudeResp.Content[0].Text)
 	if i, j := strings.Index(raw, "["), strings.LastIndex(raw, "]"); i >= 0 && j > i {
 		raw = raw[i : j+1]
 	}

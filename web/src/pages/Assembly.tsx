@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api'
-import type { BlogPostResult, Chapter, Overlay, Project, ThumbnailPromptResult } from '../types'
+import type { BlogPostResult, Chapter, EngagementPack, Overlay, Project, ThumbnailPromptResult } from '../types'
 import { checkScript } from '../scriptcheck'
 import { DESCRIPTION_MAX, TITLE_MAX, formatChapters, hasGuessedTimestamps, uploadDescription, uploadTags } from '../upload'
 
@@ -27,6 +27,11 @@ export default function Assembly() {
   const [chapters, setChapters] = useState<Chapter[]>([])
   const [generatingChapters, setGeneratingChapters] = useState(false)
   const [chaptersError, setChaptersError] = useState('')
+
+  // Engagement pack state
+  const [engagement, setEngagement] = useState<EngagementPack | null>(null)
+  const [generatingEngagement, setGeneratingEngagement] = useState(false)
+  const [engagementError, setEngagementError] = useState('')
 
   // Blog post state
   const [blogPost, setBlogPost] = useState<BlogPostResult | null>(null)
@@ -68,6 +73,7 @@ export default function Assembly() {
         setLog(p.status_log ?? [])
         setBlogPost(p.blog_post ?? null)
         setChapters(p.chapters ?? [])
+        setEngagement(p.engagement ?? null)
         setAssemblingShorts(p.shorts_status === 'assembling')
         setLoading(false)
       })
@@ -202,6 +208,19 @@ export default function Assembly() {
       setChaptersError(e.message || 'Failed to generate chapters')
     } finally {
       setGeneratingChapters(false)
+    }
+  }
+
+  async function handleGenerateEngagement() {
+    if (!id) return
+    setGeneratingEngagement(true)
+    setEngagementError('')
+    try {
+      setEngagement(await api.generateEngagement(id))
+    } catch (e: any) {
+      setEngagementError(e.message || 'Failed to generate')
+    } finally {
+      setGeneratingEngagement(false)
     }
   }
 
@@ -598,6 +617,39 @@ export default function Assembly() {
             </div>
           )
         })()}
+
+        {/* Engagement — pinned comment, Community post and poll */}
+        {p?.script && (
+          <div className="card p-5 space-y-4">
+            <div className="flex items-center justify-between flex-wrap gap-3">
+              <div>
+                <h2 className="text-sm font-semibold text-gray-300 uppercase tracking-wider">Comments & Community</h2>
+                <p className="text-xs text-gray-500 mt-0.5">A pinned comment, launch-day Community post and poll to get viewers talking</p>
+              </div>
+              <button className="btn-primary text-sm" disabled={generatingEngagement} onClick={handleGenerateEngagement}>
+                {generatingEngagement ? 'Generating...' : engagement ? 'Regenerate' : 'Generate'}
+              </button>
+            </div>
+            {engagementError && <p className="text-red-400 text-sm">{engagementError}</p>}
+            {generatingEngagement && <p className="text-gray-400 text-sm animate-pulse">Writing from the script...</p>}
+            {engagement && (
+              <>
+                <PromptBox label="Pinned comment" sublabel="post it, then pin it" text={engagement.pinned_comment} copyKey="eng-pin" copied={copied} onCopy={copyText} />
+                <PromptBox label="Community post" sublabel="launch day" text={engagement.community_post} copyKey="eng-post" copied={copied} onCopy={copyText} />
+                {engagement.poll_question && (
+                  <PromptBox
+                    label="Poll"
+                    sublabel={`${engagement.poll_options.length} options`}
+                    text={[engagement.poll_question, ...engagement.poll_options.map(o => `• ${o}`)].join('\n')}
+                    copyKey="eng-poll"
+                    copied={copied}
+                    onCopy={copyText}
+                  />
+                )}
+              </>
+            )}
+          </div>
+        )}
 
         {/* Blog Post — generate + publish to WordPress */}
         {p?.script && (

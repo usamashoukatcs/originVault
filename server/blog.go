@@ -72,3 +72,31 @@ func handlePublishBlogPost(w http.ResponseWriter, r *http.Request) {
 	}
 	jsonOK(w, map[string]any{"url": link, "post_id": postID, "status": body.Status})
 }
+
+// handleGenerateEngagement writes a pinned comment, Community post and poll for the video.
+func handleGenerateEngagement(w http.ResponseWriter, r *http.Request) {
+	id := r.PathValue("id")
+	p, err := store.GetProject(id)
+	if err != nil {
+		jsonErr(w, 404, err.Error())
+		return
+	}
+	if p.Script == "" {
+		jsonErr(w, 400, "script not generated yet")
+		return
+	}
+
+	pack, err := pipeline.GenerateEngagement(cfg.AnthropicAPIKey, cfg.Channel.Niche, p.Title, p.Summary, p.Script)
+	if err != nil {
+		jsonErr(w, 502, fmt.Sprintf("failed to generate engagement pack: %s", shortErr(err)))
+		return
+	}
+
+	proj, _ := store.GetProject(id)
+	proj.Engagement = pack
+	if err := store.SaveProject(proj); err != nil {
+		jsonErr(w, 500, fmt.Sprintf("failed to save project: %v", err))
+		return
+	}
+	jsonOK(w, pack)
+}

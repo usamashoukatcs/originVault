@@ -89,6 +89,13 @@ export interface Chapter {
   title: string
 }
 
+export interface EngagementPack {
+  pinned_comment: string
+  community_post: string
+  poll_question: string
+  poll_options: string[]
+}
+
 export type ShortsStatus = '' | 'assembling' | 'done' | 'error'
 
 export interface Project {
@@ -113,6 +120,7 @@ export interface Project {
   short_paths?: string[]
   shorts_status?: ShortsStatus
   chapters?: Chapter[]
+  engagement?: EngagementPack
 }
 
 export type IdeaStatus = 'idea' | 'expanding' | 'ready' | 'error'
