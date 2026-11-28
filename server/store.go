@@ -38,6 +38,7 @@ type Project struct {
 	ShortsStatus  string                    `json:"shorts_status,omitempty"` // "" | assembling | done | error
 	Chapters      []pipeline.Chapter        `json:"chapters,omitempty"`
 	Engagement    *pipeline.EngagementPack  `json:"engagement,omitempty"`
+	TitleVariants []pipeline.TitleVariant   `json:"title_variants,omitempty"`
 }
 
 // SelectedClipInfo holds one clip in a cue's sequence.

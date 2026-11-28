@@ -96,6 +96,11 @@ export interface EngagementPack {
   poll_options: string[]
 }
 
+export interface TitleVariant {
+  title: string
+  angle: string
+}
+
 export type ShortsStatus = '' | 'assembling' | 'done' | 'error'
 
 export interface Project {
@@ -121,6 +126,7 @@ export interface Project {
   shorts_status?: ShortsStatus
   chapters?: Chapter[]
   engagement?: EngagementPack
+  title_variants?: TitleVariant[]
 }
 
 export type IdeaStatus = 'idea' | 'expanding' | 'ready' | 'error'

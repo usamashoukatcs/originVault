@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api'
-import type { BlogPostResult, Chapter, EngagementPack, Overlay, Project, ThumbnailPromptResult } from '../types'
+import type { BlogPostResult, Chapter, EngagementPack, Overlay, TitleVariant, Project, ThumbnailPromptResult } from '../types'
 import { checkScript } from '../scriptcheck'
 import { DESCRIPTION_MAX, TITLE_MAX, formatChapters, hasGuessedTimestamps, uploadDescription, uploadTags } from '../upload'
 
@@ -32,6 +32,12 @@ export default function Assembly() {
   const [engagement, setEngagement] = useState<EngagementPack | null>(null)
   const [generatingEngagement, setGeneratingEngagement] = useState(false)
   const [engagementError, setEngagementError] = useState('')
+
+  // Title variants state
+  const [titleVariants, setTitleVariants] = useState<TitleVariant[]>([])
+  const [generatingTitles, setGeneratingTitles] = useState(false)
+  const [titlesError, setTitlesError] = useState('')
+  const [abPicks, setAbPicks] = useState<string[]>([])
 
   // Blog post state
   const [blogPost, setBlogPost] = useState<BlogPostResult | null>(null)
@@ -74,6 +80,7 @@ export default function Assembly() {
         setBlogPost(p.blog_post ?? null)
         setChapters(p.chapters ?? [])
         setEngagement(p.engagement ?? null)
+        setTitleVariants(p.title_variants ?? [])
         setAssemblingShorts(p.shorts_status === 'assembling')
         setLoading(false)
       })
@@ -222,6 +229,34 @@ export default function Assembly() {
     } finally {
       setGeneratingEngagement(false)
     }
+  }
+
+  async function handleGenerateTitles() {
+    if (!id) return
+    setGeneratingTitles(true)
+    setTitlesError('')
+    try {
+      setTitleVariants(await api.generateTitleVariants(id))
+      setAbPicks([])
+    } catch (e: any) {
+      setTitlesError(e.message || 'Failed to generate titles')
+    } finally {
+      setGeneratingTitles(false)
+    }
+  }
+
+  async function handleUseTitle(title: string) {
+    if (!id || !project) return
+    const previous = project.title
+    const updated = await api.patchProject(id, { title })
+    setProject(updated)
+    // keep the old title in the list so it can be switched back
+    setTitleVariants(vs => vs.map(v => v.title === title ? { title: previous, angle: 'previous title' } : v))
+    setAbPicks(ps => ps.filter(t => t !== title))
+  }
+
+  function toggleAbPick(title: string) {
+    setAbPicks(ps => ps.includes(title) ? ps.filter(t => t !== title) : ps.length < 2 ? [...ps, title] : ps)
   }
 
   async function handleGenerateBlogPost() {
@@ -563,6 +598,60 @@ export default function Assembly() {
                 copied={copied}
                 onCopy={copyText}
               />
+            )}
+          </div>
+        )}
+
+        {/* Title variants — alternatives for YouTube's title A/B test */}
+        {p?.script && (
+          <div className="card p-5 space-y-4">
+            <div className="flex items-center justify-between flex-wrap gap-3">
+              <div>
+                <h2 className="text-sm font-semibold text-gray-300 uppercase tracking-wider">Title Variants</h2>
+                <p className="text-xs text-gray-500 mt-0.5">Different angles on the title — pick 2 to test against the current one in YouTube's Test & Compare</p>
+              </div>
+              <button className="btn-primary text-sm" disabled={generatingTitles} onClick={handleGenerateTitles}>
+                {generatingTitles ? 'Generating...' : titleVariants.length ? 'Regenerate' : 'Generate'}
+              </button>
+            </div>
+            {titlesError && <p className="text-red-400 text-sm">{titlesError}</p>}
+            {generatingTitles && <p className="text-gray-400 text-sm animate-pulse">Trying different angles...</p>}
+            {titleVariants.length > 0 && (
+              <div className="space-y-2">
+                <div className="text-xs text-gray-500">Current: <span className="text-gray-200">{p.title}</span></div>
+                {titleVariants.filter(v => v.title !== p.title).map((v, i) => {
+                  const picked = abPicks.includes(v.title)
+                  return (
+                    <div key={i} className={`flex items-center gap-3 rounded-lg border px-3 py-2 ${picked ? 'border-indigo-500 bg-indigo-950/40' : 'border-gray-800 bg-gray-950'}`}>
+                      <input
+                        type="checkbox"
+                        checked={picked}
+                        disabled={!picked && abPicks.length >= 2}
+                        onChange={() => toggleAbPick(v.title)}
+                        title="Include in the A/B test"
+                      />
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm text-white">{v.title}</p>
+                        <p className="text-xs text-gray-500">{v.angle} · {v.title.length} chars</p>
+                      </div>
+                      <button className="text-xs px-2 py-0.5 rounded bg-gray-800 hover:bg-gray-700 text-gray-400 hover:text-white" onClick={() => copyText(v.title, `tv-${i}`)}>
+                        {copied === `tv-${i}` ? '✓' : 'Copy'}
+                      </button>
+                      <button className="text-xs px-2 py-0.5 rounded bg-gray-800 hover:bg-gray-700 text-gray-400 hover:text-white" onClick={() => handleUseTitle(v.title)}>
+                        Use as title
+                      </button>
+                    </div>
+                  )
+                })}
+                {abPicks.length > 0 && (
+                  <button
+                    className="btn-secondary text-sm"
+                    onClick={() => copyText([p.title, ...abPicks].join('\n'), 'ab-set')}
+                  >
+                    {copied === 'ab-set' ? '✓ Copied' : `Copy ${abPicks.length + 1} titles for Test & Compare`}
+                  </button>
+                )}
+              </div>
             )}
           </div>
         )}

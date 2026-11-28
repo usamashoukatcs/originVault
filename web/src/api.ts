@@ -1,4 +1,4 @@
-import type { Project, ProjectSummary, SearchResult, Overlay, Idea, ThumbnailPromptResult, BlogPostResult, Chapter, EngagementPack } from './types'
+import type { Project, ProjectSummary, SearchResult, Overlay, Idea, ThumbnailPromptResult, BlogPostResult, Chapter, EngagementPack, TitleVariant } from './types'
 
 const BASE = '/api'
 
@@ -43,6 +43,8 @@ export const api = {
     req<{ chapters: Chapter[]; text: string }>('POST', `/projects/${id}/chapters`),
   generateEngagement: (id: string) =>
     req<EngagementPack>('POST', `/projects/${id}/engagement`),
+  generateTitleVariants: (id: string) =>
+    req<TitleVariant[]>('POST', `/projects/${id}/title-variants`),
 
   // Cue selection
   selectClip: (

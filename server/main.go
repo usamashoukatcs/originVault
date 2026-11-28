@@ -128,6 +128,7 @@ func main() {
 	mux.HandleFunc("GET /api/projects/{id}/captions", handleDownloadCaptions)
 	mux.HandleFunc("POST /api/projects/{id}/chapters", handleGenerateChapters)
 	mux.HandleFunc("POST /api/projects/{id}/engagement", handleGenerateEngagement)
+	mux.HandleFunc("POST /api/projects/{id}/title-variants", handleGenerateTitleVariants)
 	mux.HandleFunc("POST /api/projects/{id}/thumbnail", handleGenerateThumbnail)
 	mux.HandleFunc("POST /api/projects/{id}/thumbnail-prompt", handleThumbnailPrompt)
 	mux.HandleFunc("POST /api/projects/{id}/blog-post", handleGenerateBlogPost)

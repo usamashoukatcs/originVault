@@ -100,3 +100,35 @@ func handleGenerateEngagement(w http.ResponseWriter, r *http.Request) {
 	}
 	jsonOK(w, pack)
 }
+
+// handleGenerateTitleVariants writes alternative titles for YouTube's title A/B test.
+func handleGenerateTitleVariants(w http.ResponseWriter, r *http.Request) {
+	id := r.PathValue("id")
+	p, err := store.GetProject(id)
+	if err != nil {
+		jsonErr(w, 404, err.Error())
+		return
+	}
+	if p.Script == "" {
+		jsonErr(w, 400, "script not generated yet")
+		return
+	}
+
+	variants, err := pipeline.GenerateTitleVariants(cfg.AnthropicAPIKey, cfg.Channel.Niche, p.Title, p.Summary, p.Script)
+	if err != nil {
+		jsonErr(w, 502, fmt.Sprintf("failed to generate titles: %s", shortErr(err)))
+		return
+	}
+	if len(variants) == 0 {
+		jsonErr(w, 502, "no usable titles came back, try again")
+		return
+	}
+
+	proj, _ := store.GetProject(id)
+	proj.TitleVariants = variants
+	if err := store.SaveProject(proj); err != nil {
+		jsonErr(w, 500, fmt.Sprintf("failed to save project: %v", err))
+		return
+	}
+	jsonOK(w, variants)
+}
