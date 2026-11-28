@@ -8,6 +8,12 @@ export type ProjectStatus =
   | 'done'
   | 'error'
 
+export interface ProductionStep {
+  key: string
+  label: string
+  done: boolean
+}
+
 export interface ProjectSummary {
   id: string
   title: string
@@ -15,6 +21,7 @@ export interface ProjectSummary {
   status: ProjectStatus
   output_dir: string
   created_at: string
+  checklist?: ProductionStep[]
 }
 
 export interface Overlay {

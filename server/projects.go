@@ -17,10 +17,19 @@ func handleListProjects(w http.ResponseWriter, r *http.Request) {
 		jsonErr(w, 500, fmt.Sprintf("failed to list projects: %v", err))
 		return
 	}
-	if projects == nil {
-		projects = []ProjectSummary{}
+	type summaryWithChecklist struct {
+		ProjectSummary
+		Checklist []ProductionStep `json:"checklist,omitempty"`
 	}
-	jsonOK(w, projects)
+	out := make([]summaryWithChecklist, 0, len(projects))
+	for _, s := range projects {
+		row := summaryWithChecklist{ProjectSummary: s}
+		if p, err := store.GetProject(s.ID); err == nil {
+			row.Checklist = productionChecklist(p)
+		}
+		out = append(out, row)
+	}
+	jsonOK(w, out)
 }
 
 func handleGetProject(w http.ResponseWriter, r *http.Request) {

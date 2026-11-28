@@ -232,6 +232,7 @@ export default function Home() {
                     <tr className="border-b border-gray-800 text-left text-gray-500 text-xs uppercase tracking-wider">
                       <th className="px-6 py-3 font-medium">Title / Topic</th>
                       <th className="px-6 py-3 font-medium">Status</th>
+                      <th className="px-6 py-3 font-medium">Progress</th>
                       <th className="px-6 py-3 font-medium">Created</th>
                       <th className="px-6 py-3 font-medium text-right">Actions</th>
                     </tr>
@@ -255,6 +256,24 @@ export default function Home() {
                           <span className={`text-xs px-2.5 py-1 rounded-full font-medium ${STATUS_COLOR[p.status as ProjectStatus] ?? 'bg-gray-700 text-gray-300'}`}>
                             {STATUS_LABEL[p.status as ProjectStatus] ?? p.status}
                           </span>
+                        </td>
+                        <td className="px-6 py-4">
+                          {p.checklist && p.checklist.length > 0 && (() => {
+                            const done = p.checklist.filter(s => s.done).length
+                            const next = p.checklist.find(s => !s.done)
+                            return (
+                              <div title={p.checklist.map(s => `${s.done ? '✓' : '○'} ${s.label}`).join('\n')}>
+                                <div className="flex gap-1">
+                                  {p.checklist.map(s => (
+                                    <span key={s.key} className={`h-1.5 w-4 rounded-full ${s.done ? 'bg-green-500' : 'bg-gray-700'}`} />
+                                  ))}
+                                </div>
+                                <div className="text-xs text-gray-500 mt-1">
+                                  {done}/{p.checklist.length}{next ? ` · next: ${next.label}` : ' · all done'}
+                                </div>
+                              </div>
+                            )
+                          })()}
                         </td>
                         <td className="px-6 py-4 text-gray-400 text-xs">
                           {new Date(p.created_at).toLocaleDateString('en-US', {
