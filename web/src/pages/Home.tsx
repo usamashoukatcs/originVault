@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api } from '../api'
 import type { Idea, IdeaStatus, ProjectSummary, ProjectStatus } from '../types'
+import { lateProjects, scheduleWeeks } from '../schedule'
 
 const STATUS_LABEL: Record<ProjectStatus, string> = {
   pending:     'Pending',
@@ -61,6 +62,16 @@ export default function Home() {
       .catch(console.error)
       .finally(() => setLoadingProjects(false))
   }, [])
+
+  async function setPublishDate(id: string, publish_at: string) {
+    setProjects(ps => ps.map(p => p.id === id ? { ...p, publish_at } : p))
+    try {
+      await api.patchProject(id, { publish_at })
+    } catch (e) {
+      console.error(e)
+      api.listProjects().then(setProjects).catch(console.error)
+    }
+  }
 
   // Load ideas when switching to ideas tab
   useEffect(() => {
@@ -225,6 +236,37 @@ export default function Home() {
               </div>
             )}
 
+            {!loadingProjects && projects.length > 0 && (() => {
+              const weeks = scheduleWeeks(projects)
+              const late = lateProjects(projects)
+              const fmt = (d: Date) => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+              return (
+                <div className="card p-4 mb-4">
+                  <div className="flex items-center justify-between mb-3">
+                    <h2 className="text-xs font-semibold text-gray-400 uppercase tracking-wider">Publish schedule</h2>
+                    <span className="text-xs text-gray-500">Set a date per project in the Publish column</span>
+                  </div>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
+                    {weeks.map((w, i) => (
+                      <div key={i} className={`rounded-lg border px-3 py-2 ${w.projects.length ? 'border-gray-700 bg-gray-900' : 'border-dashed border-amber-800/60 bg-amber-950/20'}`}>
+                        <div className="text-xs text-gray-500">{i === 0 ? 'This week' : `Week of ${fmt(w.start)}`}</div>
+                        {w.projects.length ? w.projects.map(p => (
+                          <div key={p.id} className="text-xs text-gray-200 truncate mt-1" title={p.title || p.topic}>
+                            <span className={p.status === 'done' ? 'text-green-400' : 'text-gray-500'}>{p.status === 'done' ? '●' : '○'}</span> {p.title || p.topic}
+                          </div>
+                        )) : <div className="text-xs text-amber-500 mt-1">Nothing planned</div>}
+                      </div>
+                    ))}
+                  </div>
+                  {late.length > 0 && (
+                    <p className="text-xs text-red-400 mt-3">
+                      Past its publish date but not finished: {late.map(p => p.title || p.topic).join(', ')}
+                    </p>
+                  )}
+                </div>
+              )
+            })()}
+
             {!loadingProjects && projects.length > 0 && (
               <div className="card overflow-hidden">
                 <table className="w-full text-sm">
@@ -234,6 +276,7 @@ export default function Home() {
                       <th className="px-6 py-3 font-medium">Status</th>
                       <th className="px-6 py-3 font-medium">Progress</th>
                       <th className="px-6 py-3 font-medium">Created</th>
+                      <th className="px-6 py-3 font-medium">Publish</th>
                       <th className="px-6 py-3 font-medium text-right">Actions</th>
                     </tr>
                   </thead>
@@ -279,6 +322,15 @@ export default function Home() {
                           {new Date(p.created_at).toLocaleDateString('en-US', {
                             month: 'short', day: 'numeric', year: 'numeric',
                           })}
+                        </td>
+                        <td className="px-6 py-4" onClick={e => e.stopPropagation()}>
+                          <input
+                            type="date"
+                            className="input text-xs py-1 w-36"
+                            value={p.publish_at ?? ''}
+                            onChange={e => setPublishDate(p.id, e.target.value)}
+                            title="Planned YouTube publish date"
+                          />
                         </td>
                         <td className="px-6 py-4 text-right" onClick={e => e.stopPropagation()}>
                           <div className="flex items-center justify-end gap-2">

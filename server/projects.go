@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/originvault/pipeline"
 )
@@ -20,12 +21,14 @@ func handleListProjects(w http.ResponseWriter, r *http.Request) {
 	type summaryWithChecklist struct {
 		ProjectSummary
 		Checklist []ProductionStep `json:"checklist,omitempty"`
+		PublishAt string           `json:"publish_at,omitempty"`
 	}
 	out := make([]summaryWithChecklist, 0, len(projects))
 	for _, s := range projects {
 		row := summaryWithChecklist{ProjectSummary: s}
 		if p, err := store.GetProject(s.ID); err == nil {
 			row.Checklist = productionChecklist(p)
+			row.PublishAt = p.PublishAt
 		}
 		out = append(out, row)
 	}
@@ -82,6 +85,7 @@ func handlePatchProject(w http.ResponseWriter, r *http.Request) {
 		Description *string  `json:"description"`
 		Keywords    []string `json:"keywords"`
 		Hashtags    []string `json:"hashtags"`
+		PublishAt   *string  `json:"publish_at"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 		jsonErr(w, 400, "invalid JSON")
@@ -92,6 +96,15 @@ func handlePatchProject(w http.ResponseWriter, r *http.Request) {
 	if body.Description != nil { p.Description = *body.Description }
 	if body.Keywords != nil    { p.Keywords = body.Keywords }
 	if body.Hashtags != nil    { p.Hashtags = body.Hashtags }
+	if body.PublishAt != nil {
+		if *body.PublishAt != "" {
+			if _, err := time.Parse("2006-01-02", *body.PublishAt); err != nil {
+				jsonErr(w, 400, "publish_at must be YYYY-MM-DD")
+				return
+			}
+		}
+		p.PublishAt = *body.PublishAt
+	}
 	if err := store.SaveProject(p); err != nil {
 		jsonErr(w, 500, err.Error())
 		return

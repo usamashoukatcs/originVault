@@ -22,6 +22,7 @@ export interface ProjectSummary {
   output_dir: string
   created_at: string
   checklist?: ProductionStep[]
+  publish_at?: string
 }
 
 export interface Overlay {
@@ -142,6 +143,7 @@ export interface Project {
   engagement?: EngagementPack
   title_variants?: TitleVariant[]
   research?: ResearchSource[]
+  publish_at?: string
 }
 
 export type IdeaStatus = 'idea' | 'expanding' | 'ready' | 'error'

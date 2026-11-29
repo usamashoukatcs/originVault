@@ -39,6 +39,7 @@ type Project struct {
 	Chapters      []pipeline.Chapter        `json:"chapters,omitempty"`
 	Engagement    *pipeline.EngagementPack  `json:"engagement,omitempty"`
 	TitleVariants []pipeline.TitleVariant   `json:"title_variants,omitempty"`
+	PublishAt     string                    `json:"publish_at,omitempty"` // planned YouTube publish date, YYYY-MM-DD
 }
 
 // SelectedClipInfo holds one clip in a cue's sequence.
