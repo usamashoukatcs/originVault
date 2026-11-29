@@ -108,6 +108,13 @@ export interface TitleVariant {
   angle: string
 }
 
+// Research results are stored without JSON tags, so the keys are capitalised.
+export interface ResearchSource {
+  Title: string
+  URL: string
+  Excerpt?: string
+}
+
 export type ShortsStatus = '' | 'assembling' | 'done' | 'error'
 
 export interface Project {
@@ -134,6 +141,7 @@ export interface Project {
   chapters?: Chapter[]
   engagement?: EngagementPack
   title_variants?: TitleVariant[]
+  research?: ResearchSource[]
 }
 
 export type IdeaStatus = 'idea' | 'expanding' | 'ready' | 'error'

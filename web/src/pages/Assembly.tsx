@@ -3,7 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api'
 import type { BlogPostResult, Chapter, EngagementPack, Overlay, TitleVariant, Project, ThumbnailPromptResult } from '../types'
 import { checkScript } from '../scriptcheck'
-import { DESCRIPTION_MAX, TITLE_MAX, formatChapters, hasGuessedTimestamps, uploadDescription, uploadTags } from '../upload'
+import { DESCRIPTION_MAX, TITLE_MAX, formatChapters, hasGuessedTimestamps, sourcesBlock, uploadDescription, uploadTags, withSources } from '../upload'
 
 export default function Assembly() {
   const { id } = useParams<{ id: string }>()
@@ -38,6 +38,8 @@ export default function Assembly() {
   const [generatingTitles, setGeneratingTitles] = useState(false)
   const [titlesError, setTitlesError] = useState('')
   const [abPicks, setAbPicks] = useState<string[]>([])
+
+  const [includeSources, setIncludeSources] = useState(true)
 
   // Blog post state
   const [blogPost, setBlogPost] = useState<BlogPostResult | null>(null)
@@ -658,7 +660,8 @@ export default function Assembly() {
 
         {/* Upload kit — everything to paste into YouTube Studio */}
         {p?.title && p.description && (() => {
-          const description = uploadDescription(p.description, chapters)
+          const sources = sourcesBlock(p.research)
+          const description = withSources(uploadDescription(p.description, chapters), includeSources ? sources : '')
           const { tags, dropped } = uploadTags(p.keywords ?? [])
           const warnings: string[] = []
           if (p.title.length > TITLE_MAX) warnings.push(`Title is ${p.title.length} characters; YouTube allows ${TITLE_MAX}.`)
@@ -685,6 +688,12 @@ export default function Assembly() {
                 </ul>
               )}
               <PromptBox label="Title" sublabel={`${p.title.length}/${TITLE_MAX}`} text={p.title} copyKey="kit-title" copied={copied} onCopy={copyText} />
+              {sources && (
+                <label className="flex items-center gap-2 text-xs text-gray-400">
+                  <input type="checkbox" checked={includeSources} onChange={e => setIncludeSources(e.target.checked)} />
+                  Add a Sources section from the research ({sources.split('\n').length - 1} link{sources.split('\n').length === 2 ? '' : 's'})
+                </label>
+              )}
               <PromptBox
                 label="Description"
                 sublabel={`${description.length}/${DESCRIPTION_MAX}${chapters.length ? ' · with real chapters' : ''}`}

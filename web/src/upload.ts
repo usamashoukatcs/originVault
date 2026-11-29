@@ -1,4 +1,4 @@
-import type { Chapter } from './types'
+import type { Chapter, ResearchSource } from './types'
 
 // YouTube limits for the upload form.
 export const TITLE_MAX = 100
@@ -69,4 +69,36 @@ export function uploadTags(keywords: string[]): { tags: string[]; dropped: strin
     used += cost
   }
   return { tags, dropped }
+}
+
+const MAX_SOURCES = 10
+
+// sourcesBlock lists the research the script was written from, deduped by
+// URL, as a "Sources" section for the description.
+export function sourcesBlock(research: ResearchSource[] = []): string {
+  const seen = new Set<string>()
+  const lines: string[] = []
+  for (const r of research) {
+    const url = (r.URL || '').trim()
+    if (!/^https?:\/\//.test(url)) continue
+    const key = url.replace(/[#?].*$/, '').replace(/\/$/, '').toLowerCase()
+    if (seen.has(key)) continue
+    seen.add(key)
+    const title = (r.Title || '').replace(/\s+/g, ' ').trim()
+    lines.push(title ? `- ${title}: ${url}` : `- ${url}`)
+    if (lines.length >= MAX_SOURCES) break
+  }
+  return lines.length ? ['Sources:', ...lines].join('\n') : ''
+}
+
+// withSources puts the sources block just before the hashtag line, or at the end.
+export function withSources(description: string, sources: string): string {
+  if (!sources) return description
+  const lines = description.split('\n')
+  const tagLine = lines.findIndex(l => /^\s*#\w/.test(l))
+  if (tagLine >= 0) {
+    lines.splice(tagLine, 0, ...sources.split('\n'), '')
+    return lines.join('\n')
+  }
+  return `${description}\n\n${sources}`
 }
