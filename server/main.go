@@ -168,7 +168,11 @@ func main() {
 	mux.Handle("/output/", http.StripPrefix("/output/", http.FileServer(http.Dir(store.RootDir()))))
 
 	// ── Serve React static files ──────────────────────────────────────────────
+	// look in cwd, then parent, like config.yaml (README runs the server from server/)
 	webDist := "web/dist"
+	if _, e := os.Stat(webDist); os.IsNotExist(e) {
+		webDist = filepath.Join("..", "web", "dist")
+	}
 	if _, err := os.Stat(webDist); err == nil {
 		mux.Handle("/assets/", http.FileServer(http.Dir(webDist)))
 		mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
