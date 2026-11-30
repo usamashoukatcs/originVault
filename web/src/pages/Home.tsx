@@ -4,6 +4,7 @@ import { api } from '../api'
 import type { Idea, IdeaStatus, ProjectSummary, ProjectStatus } from '../types'
 import { lateProjects, scheduleWeeks } from '../schedule'
 import { similarProjects } from '../similar'
+import { compactNumber, viewsPerDay } from '../performance'
 
 const STATUS_LABEL: Record<ProjectStatus, string> = {
   pending:     'Pending',
@@ -278,6 +279,7 @@ export default function Home() {
                       <th className="px-6 py-3 font-medium">Progress</th>
                       <th className="px-6 py-3 font-medium">Created</th>
                       <th className="px-6 py-3 font-medium">Publish</th>
+                      <th className="px-6 py-3 font-medium">Views</th>
                       <th className="px-6 py-3 font-medium text-right">Actions</th>
                     </tr>
                   </thead>
@@ -332,6 +334,20 @@ export default function Home() {
                             onChange={e => setPublishDate(p.id, e.target.value)}
                             title="Planned YouTube publish date"
                           />
+                        </td>
+                        <td className="px-6 py-4 text-xs" onClick={e => e.stopPropagation()}>
+                          {p.latest_stat ? (() => {
+                            const perDay = viewsPerDay(p.latest_stat, p.publish_at)
+                            const views = <span className="text-white font-medium">{compactNumber(p.latest_stat.views)}</span>
+                            return (
+                              <div title={`As of ${p.latest_stat.date}`}>
+                                {p.video_url ? <a href={p.video_url} target="_blank" rel="noreferrer" className="hover:underline">{views} ↗</a> : views}
+                                {perDay !== null && <div className="text-gray-500 mt-0.5">{compactNumber(perDay)}/day</div>}
+                              </div>
+                            )
+                          })() : p.video_url
+                            ? <a href={p.video_url} target="_blank" rel="noreferrer" className="text-gray-400 hover:underline">Live ↗</a>
+                            : <span className="text-gray-600">—</span>}
                         </td>
                         <td className="px-6 py-4 text-right" onClick={e => e.stopPropagation()}>
                           <div className="flex items-center justify-end gap-2">

@@ -22,6 +22,8 @@ func handleListProjects(w http.ResponseWriter, r *http.Request) {
 		ProjectSummary
 		Checklist []ProductionStep `json:"checklist,omitempty"`
 		PublishAt string           `json:"publish_at,omitempty"`
+		VideoURL  string           `json:"video_url,omitempty"`
+		Latest    *VideoStat       `json:"latest_stat,omitempty"`
 	}
 	out := make([]summaryWithChecklist, 0, len(projects))
 	for _, s := range projects {
@@ -29,6 +31,8 @@ func handleListProjects(w http.ResponseWriter, r *http.Request) {
 		if p, err := store.GetProject(s.ID); err == nil {
 			row.Checklist = productionChecklist(p)
 			row.PublishAt = p.PublishAt
+			row.VideoURL = p.VideoURL
+			row.Latest = latestStat(p.Stats)
 		}
 		out = append(out, row)
 	}
@@ -86,6 +90,7 @@ func handlePatchProject(w http.ResponseWriter, r *http.Request) {
 		Keywords    []string `json:"keywords"`
 		Hashtags    []string `json:"hashtags"`
 		PublishAt   *string  `json:"publish_at"`
+		VideoURL    *string  `json:"video_url"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 		jsonErr(w, 400, "invalid JSON")
@@ -104,6 +109,14 @@ func handlePatchProject(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		p.PublishAt = *body.PublishAt
+	}
+	if body.VideoURL != nil {
+		u := strings.TrimSpace(*body.VideoURL)
+		if !validVideoURL(u) {
+			jsonErr(w, 400, "video_url must be an http(s) link")
+			return
+		}
+		p.VideoURL = u
 	}
 	if err := store.SaveProject(p); err != nil {
 		jsonErr(w, 500, err.Error())

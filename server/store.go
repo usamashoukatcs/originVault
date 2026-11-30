@@ -40,6 +40,8 @@ type Project struct {
 	Engagement    *pipeline.EngagementPack  `json:"engagement,omitempty"`
 	TitleVariants []pipeline.TitleVariant   `json:"title_variants,omitempty"`
 	PublishAt     string                    `json:"publish_at,omitempty"` // planned YouTube publish date, YYYY-MM-DD
+	VideoURL      string                    `json:"video_url,omitempty"`  // YouTube link once published
+	Stats         []VideoStat               `json:"stats,omitempty"`      // hand-entered YouTube Studio numbers
 }
 
 // SelectedClipInfo holds one clip in a cue's sequence.

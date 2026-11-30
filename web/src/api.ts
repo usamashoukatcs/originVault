@@ -1,4 +1,4 @@
-import type { Project, ProjectSummary, SearchResult, Overlay, Idea, ThumbnailPromptResult, BlogPostResult, Chapter, EngagementPack, TitleVariant } from './types'
+import type { Project, ProjectSummary, SearchResult, Overlay, Idea, ThumbnailPromptResult, BlogPostResult, Chapter, EngagementPack, TitleVariant, VideoStat } from './types'
 
 const BASE = '/api'
 
@@ -22,7 +22,7 @@ export const api = {
   createProject: (topic: string) =>
     req<Project>('POST', '/projects', { topic }),
   deleteProject: (id: string) => req<void>('DELETE', `/projects/${id}`),
-  patchProject: (id: string, body: { script?: string; title?: string; description?: string; keywords?: string[]; hashtags?: string[]; publish_at?: string }) =>
+  patchProject: (id: string, body: { script?: string; title?: string; description?: string; keywords?: string[]; hashtags?: string[]; publish_at?: string; video_url?: string }) =>
     req<Project>('PATCH', `/projects/${id}`, body),
 
   // Async steps
@@ -45,6 +45,10 @@ export const api = {
     req<EngagementPack>('POST', `/projects/${id}/engagement`),
   generateTitleVariants: (id: string) =>
     req<TitleVariant[]>('POST', `/projects/${id}/title-variants`),
+  saveStat: (id: string, stat: VideoStat) =>
+    req<Project>('POST', `/projects/${id}/stats`, stat),
+  deleteStat: (id: string, date: string) =>
+    req<Project>('DELETE', `/projects/${id}/stats/${date}`),
 
   // Cue selection
   selectClip: (

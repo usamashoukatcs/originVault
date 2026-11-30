@@ -8,6 +8,16 @@ export type ProjectStatus =
   | 'done'
   | 'error'
 
+export interface VideoStat {
+  date: string           // YYYY-MM-DD
+  views: number
+  likes?: number
+  comments?: number
+  subscribers?: number
+  ctr?: number           // impressions click-through rate, %
+  avg_view_pct?: number  // average percentage viewed
+}
+
 export interface ProductionStep {
   key: string
   label: string
@@ -23,6 +33,8 @@ export interface ProjectSummary {
   created_at: string
   checklist?: ProductionStep[]
   publish_at?: string
+  video_url?: string
+  latest_stat?: VideoStat
 }
 
 export interface Overlay {
@@ -144,6 +156,8 @@ export interface Project {
   title_variants?: TitleVariant[]
   research?: ResearchSource[]
   publish_at?: string
+  video_url?: string
+  stats?: VideoStat[]
 }
 
 export type IdeaStatus = 'idea' | 'expanding' | 'ready' | 'error'

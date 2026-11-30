@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api'
 import type { BlogPostResult, Chapter, EngagementPack, Overlay, TitleVariant, Project, ThumbnailPromptResult } from '../types'
 import { checkScript } from '../scriptcheck'
+import PerformanceCard from '../components/PerformanceCard'
 import { DESCRIPTION_MAX, TITLE_MAX, formatChapters, hasGuessedTimestamps, sourcesBlock, uploadDescription, uploadTags, withSources } from '../upload'
 
 export default function Assembly() {
@@ -715,6 +716,9 @@ export default function Assembly() {
             </div>
           )
         })()}
+
+        {/* Performance — YouTube Studio numbers after publishing */}
+        {p?.status === 'done' && <PerformanceCard project={p} onChange={setProject} />}
 
         {/* Engagement — pinned comment, Community post and poll */}
         {p?.script && (
