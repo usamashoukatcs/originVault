@@ -46,6 +46,17 @@ Multi-source image and video search with infinite scroll and grouped tabs:
 - Overlay editor — add text/image overlays with position, size, and timing control
 - Thumbnail generation
 
+### Publishing Tools
+- **Captions** — SRT file built from the voiceover word timings
+- **Chapters** — chapter start times found in the real voiceover (Whisper word timestamps), titles written by Claude
+- **Upload kit** — title, description (with real chapters and a sources list from the research) and tags, ready to paste into YouTube Studio
+- **Script check** — runtime estimate at the measured narration pace, long sentences, filler words
+- **Title variants** — alternative titles for YouTube's Test & Compare
+- **Comments & Community** — pinned comment, Community post and poll
+- **Production checklist, publish schedule and performance log** on the project list
+- **Duplicate check** — warns when a new subject already has a project
+- **Audio transcription** — Whisper, split into 5-minute chunks with hallucination filtering
+
 ### Thumbnail Prompt Generator
 - Generates Imagine Art-optimized prompts directly from the script title and summary
 - Three theme modes: **Drama** (red), **Success** (gold), **Tech** (blue)
@@ -61,7 +72,7 @@ Multi-source image and video search with infinite scroll and grouped tabs:
 | Backend | Go 1.24, stdlib `net/http` |
 | Frontend | React + TypeScript + Vite + Tailwind CSS |
 | Script AI | Anthropic Claude |
-| Voiceover | OpenAI TTS |
+| Voiceover | OpenAI TTS, Whisper (word timings) |
 | Image AI | fal.ai, Google Imagen, OpenAI GPT-Image-1 |
 | Stock media | Pexels, Pixabay, Unsplash |
 | Image search | SerpAPI, DuckDuckGo, Wikimedia, Google CSE, Serper |
@@ -70,6 +81,8 @@ Multi-source image and video search with infinite scroll and grouped tabs:
 ---
 
 ## Setup
+
+Requirements: Go 1.24+, Node.js 18+ and FFmpeg on your PATH.
 
 ### 1. Clone and configure
 
@@ -127,8 +140,12 @@ originvault/
 │   ├── multisearch.go       # Multi-source image search
 │   ├── imagegen.go          # AI image generation
 │   ├── thumbprompt.go       # Thumbnail prompt generation
-│   ├── assembly.go          # FFmpeg video assembly
-│   ├── video.go             # Video utilities
+│   ├── video.go             # FFmpeg video assembly
+│   ├── captions.go          # SRT captions from word timings
+│   ├── chapters.go          # YouTube chapters from the voiceover
+│   ├── titles.go            # Title variants
+│   ├── engagement.go        # Pinned comment, Community post, poll
+│   ├── claude.go            # Shared Claude API helper
 │   ├── shorts.go            # Shorts pipeline
 │   └── excel.go             # Excel logging
 ├── server/
@@ -138,6 +155,9 @@ originvault/
 │   ├── ideas.go             # Ideas handlers
 │   ├── overlays.go          # Overlay handlers
 │   ├── cues.go              # Cue clip selection handlers
+│   ├── assembly.go          # Assembly, captions, chapters, upload material
+│   ├── checklist.go         # Production checklist per project
+│   ├── stats.go             # Performance log for published videos
 │   └── store.go             # File-based project store
 └── web/                     # React frontend (Vite)
     └── src/
