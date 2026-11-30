@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { api } from '../api'
 import type { Idea, IdeaStatus, ProjectSummary, ProjectStatus } from '../types'
 import { lateProjects, scheduleWeeks } from '../schedule'
+import { similarProjects } from '../similar'
 
 const STATUS_LABEL: Record<ProjectStatus, string> = {
   pending:     'Pending',
@@ -398,6 +399,14 @@ export default function Home() {
                       >
                         <td className="px-6 py-4 max-w-[180px]">
                           <div className="text-white font-medium truncate">{idea.subject}</div>
+                          {(() => {
+                            const made = similarProjects(idea.subject, projects)[0]
+                            return made ? (
+                              <div className="text-amber-400 text-xs mt-0.5 truncate" title={`Already a project: ${made.project.title || made.project.topic}`}>
+                                ⚠ Already made: {made.project.title || made.project.topic}
+                              </div>
+                            ) : null
+                          })()}
                           {idea.summary && (
                             <div className="text-gray-500 text-xs mt-0.5 truncate">{idea.summary}</div>
                           )}

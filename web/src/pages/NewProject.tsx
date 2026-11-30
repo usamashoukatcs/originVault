@@ -1,6 +1,8 @@
-import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useEffect, useMemo, useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import { api } from '../api'
+import { similarProjects } from '../similar'
+import type { ProjectSummary } from '../types'
 
 export default function NewProject() {
   const navigate = useNavigate()
@@ -10,6 +12,14 @@ export default function NewProject() {
   const [maxLen, setMaxLen] = useState(12)
   const [creating, setCreating] = useState(false)
   const [error, setError] = useState('')
+  const [projects, setProjects] = useState<ProjectSummary[]>([])
+
+  useEffect(() => {
+    api.listProjects().then(setProjects).catch(() => {})
+  }, [])
+
+  // Earlier projects about the same company or invention.
+  const covered = useMemo(() => similarProjects(subject, projects).slice(0, 3), [subject, projects])
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -79,6 +89,23 @@ export default function NewProject() {
                 value={subject}
                 onChange={e => setSubject(e.target.value)}
               />
+              {covered.length > 0 && (
+                <div className="mt-2 bg-amber-950 border border-amber-800 rounded-lg px-3 py-2 text-amber-200 text-xs space-y-1">
+                  <div className="font-medium">You already have a project on this:</div>
+                  {covered.map(m => (
+                    <div key={m.project.id}>
+                      <Link
+                        to={`/projects/${m.project.id}/${['done', 'assembling', 'voice_done', 'voicing'].includes(m.project.status) ? 'assembly' : 'cues'}`}
+                        className="underline hover:text-white"
+                      >
+                        {m.project.title || m.project.topic}
+                      </Link>
+                      <span className="text-amber-400/70"> · {m.project.status.replace('_', ' ')} · {new Date(m.project.created_at).toLocaleDateString()}</span>
+                    </div>
+                  ))}
+                  <div className="text-amber-400/70">You can still create it, e.g. for a different angle.</div>
+                </div>
+              )}
             </div>
 
             {/* Video length */}
