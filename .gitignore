@@ -14,7 +14,9 @@ web/node_modules/
 
 # IDE
 .idea/
+
+# Compiled Go binaries
 server/server
-server/server
+server/originvault-server
 
 .air.toml
