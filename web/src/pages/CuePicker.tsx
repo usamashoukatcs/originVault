@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState, useCallback } from 'react'
+import { useEffect, useMemo, useRef, useState, useCallback } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api'
+import { checkQueries, specificQuery } from '../querycheck'
 import type { DashboardCue, Project, SearchResult } from '../types'
 
 type Source = 'serp-google' | 'serp-bing' | 'serp-yahoo' | 'serp-youtube' | 'bing' | 'flickr' | 'google-cse' | 'google' | 'duckduckgo' | 'commons' | 'pexels' | 'pexels-photo' | 'pixabay-video' | 'pixabay-photo' | 'unsplash' | 'ai'
@@ -274,6 +275,19 @@ export default function CuePicker() {
   }
 
   const cue: DashboardCue | undefined = project?.cues?.[cueIdx]
+
+  // Searches that name nothing from the script, or repeat an earlier cue's.
+  const queryFlags = useMemo(
+    () => (project?.cues ? checkQueries(project.cues, project.script || '') : []),
+    [project?.cues, project?.script],
+  )
+  const flaggedIdx = queryFlags.map((f, i) => (f.vague || f.repeatOf !== null ? i : -1)).filter(i => i >= 0)
+  const flag = queryFlags[cueIdx]
+  const betterQuery = cue && flag?.vague ? specificQuery(cue, project?.topic || '') : ''
+  function nextFlagged() {
+    const next = flaggedIdx.find(i => i > cueIdx) ?? flaggedIdx[0]
+    if (next !== undefined) setCueIdx(next)
+  }
   const totalCues = project?.cues?.length ?? 0
   const hasClip = (c: DashboardCue) => (c.selected_clips?.length ?? 0) > 0 || !!c.selected_clip_path
   const doneCount = project?.cues?.filter(hasClip).length ?? 0
@@ -321,12 +335,23 @@ export default function CuePicker() {
       {/* Header */}
       <header className="border-b border-gray-800 px-6 py-3 flex items-center gap-4 shrink-0">
         <button className="text-gray-400 hover:text-white text-sm" onClick={() => navigate('/')}>← Back</button>
-        <div className="flex-1 min-w-0">
+        <div className="flex-1 min-w-[220px]">
           <h1 className="text-base font-semibold text-white truncate">{project?.title || 'Cue Picker'}</h1>
-          <p className="text-xs text-gray-500">{doneCount} of {totalCues} cues assigned</p>
+          <p className="text-xs text-gray-500">
+            {doneCount} of {totalCues} cues assigned
+            {flaggedIdx.length > 0 && (
+              <button
+                className="ml-2 text-amber-400 hover:text-amber-300"
+                title="Cues whose search names nothing from the script, or repeats another cue's search. Click to go to the next one."
+                onClick={nextFlagged}
+              >
+                · {flaggedIdx.length} search{flaggedIdx.length === 1 ? '' : 'es'} to check →
+              </button>
+            )}
+          </p>
         </div>
         {/* Progress dots */}
-        <div className="hidden sm:flex items-center gap-1">
+        <div className="hidden sm:flex flex-wrap items-center justify-end gap-1 max-w-[50%]">
           {project?.cues?.map((c, i) => (
             <button
               key={i}
@@ -335,7 +360,7 @@ export default function CuePicker() {
               className={`w-2.5 h-2.5 rounded-full transition-colors ${
                 i === cueIdx ? 'bg-brand-500 scale-125' :
                 hasClip(c) ? 'bg-green-500' : 'bg-gray-600 hover:bg-gray-500'
-              }`}
+              } ${flaggedIdx.includes(i) ? 'ring-1 ring-amber-400' : ''}`}
             />
           ))}
         </div>
@@ -397,6 +422,20 @@ export default function CuePicker() {
                 {cue.company && <span className="bg-purple-950 text-purple-300 px-2 py-0.5 rounded">Company: {cue.company}</span>}
                 {cue.product && <span className="bg-orange-950 text-orange-300 px-2 py-0.5 rounded">Product: {cue.product}</span>}
                 <span className="text-gray-500 italic w-full">"{cue.phrase}"</span>
+                {flag?.repeatOf != null && (
+                  <span className="bg-amber-950 text-amber-300 px-2 py-0.5 rounded">
+                    Same search as{' '}
+                    <button className="underline hover:text-white" onClick={() => setCueIdx(flag.repeatOf!)}>
+                      cue {flag.repeatOf + 1}
+                    </button>
+                    {' '}— pick a different picture so it doesn't show twice
+                  </span>
+                )}
+                {flag?.vague && (
+                  <span className="bg-amber-950 text-amber-300 px-2 py-0.5 rounded" title="Searches without a name from the script usually return generic stock photos">
+                    Vague search: it names no person, company, product or place from the script
+                  </span>
+                )}
               </div>
             )}
 
@@ -497,6 +536,15 @@ export default function CuePicker() {
                         onClick={() => { setQuery(cue.image_query); doSearch(cue.image_query) }}
                       >
                         {cue.image_query.slice(0, 50)}{cue.image_query.length > 50 ? '…' : ''}
+                      </button>
+                    )}
+                    {betterQuery && (
+                      <button
+                        className="text-xs bg-amber-950 hover:bg-amber-900 text-amber-300 px-2 py-0.5 rounded truncate max-w-[280px]"
+                        title={`More specific: ${betterQuery}`}
+                        onClick={() => { setQuery(betterQuery); doSearch(betterQuery) }}
+                      >
+                        Try: {betterQuery.slice(0, 45)}{betterQuery.length > 45 ? '…' : ''}
                       </button>
                     )}
                     {cue.keyword && cue.keyword !== cue.image_query && (
