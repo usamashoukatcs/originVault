@@ -233,7 +233,7 @@ func handleAssemble(w http.ResponseWriter, r *http.Request) {
 		if entries, err := os.ReadDir(proj.OutputDir); err == nil {
 			for _, e := range entries {
 				n := e.Name()
-				if strings.HasSuffix(n, "_seq.mp4") || intermediateClipRe.MatchString(n) {
+				if strings.HasSuffix(n, "_seq.mp4") || isConvertedImageClip(proj.OutputDir, n) {
 					os.Remove(filepath.Join(proj.OutputDir, n))
 				}
 			}
@@ -268,6 +268,23 @@ func handleAssemble(w http.ResponseWriter, r *http.Request) {
 		proj.StatusLog = append(proj.StatusLog, fmt.Sprintf("Done! Video saved to: %s", exportPath))
 		store.SaveProject(proj)
 	}()
+}
+
+// isConvertedImageClip reports whether name (e.g. clip_04_1.mp4) is a video that
+// ensureVideo made from a picture with the same name, so it can be rebuilt and
+// is safe to delete. Downloaded stock videos use the same naming but have no
+// picture next to them, and must be kept: deleting them lost the user's picks.
+func isConvertedImageClip(dir, name string) bool {
+	if !intermediateClipRe.MatchString(name) {
+		return false
+	}
+	base := strings.TrimSuffix(name, ".mp4")
+	for _, ext := range []string{".jpg", ".jpeg", ".png", ".webp"} {
+		if _, err := os.Stat(filepath.Join(dir, base+ext)); err == nil {
+			return true
+		}
+	}
+	return false
 }
 
 // ensureVideo returns a video path for the given clip. If the clip is already an
