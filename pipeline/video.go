@@ -2,6 +2,7 @@ package pipeline
 
 import (
 	"fmt"
+	"math"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -64,7 +65,9 @@ func computeClipDurations(result *VoiceoverResult, cues []ClipCue, numClips int,
 		starts[i] = prevT + step*float64(i-prevI)
 	}
 
-	// Convert start times to durations.
+	// Convert start times to durations. The first clip also covers anything
+	// before its phrase, because the picture track starts at 0:00.
+	starts[0] = 0
 	for i := 0; i < numClips; i++ {
 		var d float64
 		if i < numClips-1 {
@@ -112,7 +115,7 @@ func AssembleVideo(title string, result *VoiceoverResult, script string, cues []
 		numCues = len(cues)
 	}
 
-	clipDurations := computeClipDurations(result, cues, numCues, totalDuration)
+	clipDurations := frameAlignDurations(computeClipDurations(result, cues, numCues, totalDuration), videoFPS)
 
 	tmpDir := filepath.Dir(outputPath) + "/tmp_clips"
 	os.MkdirAll(tmpDir, 0755)
@@ -152,11 +155,11 @@ func AssembleVideo(title string, result *VoiceoverResult, script string, cues []
 			}
 		} else {
 			// Multi-clip group: give each clip equal sub-duration within this cue.
-			// Trim each clip to d/N, then concat the sub-trimmed clips.
+			// Trim each clip to d/N, then concat the sub-trimmed clips. If the cue
+			// is too short for every clip to get 0.5s, drop the extra clips rather
+			// than make the cue longer than its narration.
+			group = group[:clipsThatFit(len(group), d, 0.5)]
 			subDur := d / float64(len(group))
-			if subDur < 0.5 {
-				subDur = 0.5
-			}
 			var subTrimmed []string
 			for j, clip := range group {
 				sub := filepath.Join(tmpDir, fmt.Sprintf("trimmed_%02d_%02d.mp4", i+1, j+1))
@@ -184,6 +187,13 @@ func AssembleVideo(title string, result *VoiceoverResult, script string, cues []
 				return fmt.Errorf("failed to create placeholder clip: %w", err2)
 			}
 		}
+		// Every cue clip must fill exactly its share of the narration, or every
+		// later picture would show early.
+		if got, fitErr := fitClipDuration(trimmed, d); fitErr != nil {
+			fmt.Printf("  WARNING: cue %d: %v\n", i+1, fitErr)
+		} else if math.Abs(got-d) >= 0.5/videoFPS {
+			fmt.Printf("  Cue %d was %.2fs, fitted to %.2fs\n", i+1, got, d)
+		}
 		abs, _ := filepath.Abs(trimmed)
 		trimmedClips = append(trimmedClips, abs)
 	}
@@ -206,6 +216,12 @@ func AssembleVideo(title string, result *VoiceoverResult, script string, cues []
 	)
 	if out, err := concatCmd.CombinedOutput(); err != nil {
 		return fmt.Errorf("FFmpeg concat failed: %w\n%s", err, string(out))
+	}
+	if vd, err := videoDuration(silentVideo); err == nil {
+		fmt.Printf("  Picture track %.2fs, narration %.2fs\n", vd, totalDuration)
+		if vd < totalDuration-0.5 {
+			fmt.Printf("  WARNING: pictures are %.1fs shorter than the narration\n", totalDuration-vd)
+		}
 	}
 
 	// Merge voiceover. -t caps output at exact audio duration.
