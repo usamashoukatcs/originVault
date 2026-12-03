@@ -82,7 +82,7 @@ Multi-source image and video search with infinite scroll and grouped tabs:
 
 ## Setup
 
-Requirements: Go 1.24+, Node.js 18+ and FFmpeg on your PATH.
+Requirements: Go 1.26+, Node.js 18+ and FFmpeg on your PATH.
 
 ### 1. Clone and configure
 
@@ -180,6 +180,22 @@ originvault/
 5. **Assembly** → Assemble final video with FFmpeg
 6. **Thumbnail** → Generate Imagine Art prompt → create thumbnail manually
 7. **Upload** → Upload to YouTube manually
+
+---
+
+## Security
+
+OriginVault is a single-user tool that runs on your own machine and holds paid API keys, so the server is locked to local use:
+
+- It listens on `127.0.0.1` by default (`server.host`), so other devices on the network can't reach it.
+- Requests are only accepted when the `Host` header is `localhost`, `127.0.0.1` or `::1`, which blocks DNS-rebinding attacks.
+- Browser requests from any other website are rejected (403) before reaching a handler. CORS only allows the dashboard itself and the Vite dev server (plus `server.allowed_origins`), which stops other sites from reading projects, starting paid generations or deleting files.
+- FFmpeg runs without a shell, with arguments passed as a list. Overlay text is written to a temporary file and drawn with `expansion=none`, overlay colours must be a colour name or `#RRGGBB`, and sizes, positions and times are range-checked. Text from scripts and web results is escaped before it goes into a filter, so it can't add filters of its own.
+- Clip downloads only accept `http(s)` URLs and stop at 1 GB.
+- `config.yaml` (API keys) is git-ignored, and the repository history contains no keys.
+- `go vet` is clean, tests pass, and govulncheck reports no known vulnerabilities (December 2026).
+
+Not covered yet: the dashboard has no login, so anyone with access to your user account on this machine can use it. Downloads aren't restricted to known stock and image hosts.
 
 ---
 

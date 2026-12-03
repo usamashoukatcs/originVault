@@ -3,7 +3,9 @@ package main
 import (
 	"encoding/json"
 	"fmt"
+	"math"
 	"net/http"
+	"regexp"
 	"time"
 )
 
@@ -35,6 +37,10 @@ func handleCreateOverlay(w http.ResponseWriter, r *http.Request) {
 	}
 	if ov.Text == "" {
 		jsonErr(w, 400, "text is required")
+		return
+	}
+	if msg := validateOverlay(&ov); msg != "" {
+		jsonErr(w, 400, msg)
 		return
 	}
 
@@ -75,6 +81,10 @@ func handleUpdateOverlay(w http.ResponseWriter, r *http.Request) {
 	var updated Overlay
 	if err := json.NewDecoder(r.Body).Decode(&updated); err != nil {
 		jsonErr(w, 400, "invalid body")
+		return
+	}
+	if msg := validateOverlay(&updated); msg != "" {
+		jsonErr(w, 400, msg)
 		return
 	}
 
@@ -122,4 +132,33 @@ func handleDeleteOverlay(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	jsonOK(w, map[string]string{"status": "deleted"})
+}
+
+var overlayColor = regexp.MustCompile(`^([a-zA-Z]{3,20}|#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?)$`)
+
+func validateOverlay(ov *Overlay) string {
+	if ov.Color == "" {
+		ov.Color = "white"
+	}
+	if !overlayColor.MatchString(ov.Color) {
+		return "color must be a colour name or #RRGGBB"
+	}
+	if ov.FontSize == 0 {
+		ov.FontSize = 40
+	}
+	if ov.FontSize < 8 || ov.FontSize > 300 {
+		return "fontsize must be between 8 and 300"
+	}
+	if len(ov.Text) > 500 {
+		return "text must be at most 500 characters"
+	}
+	for _, v := range []float64{ov.X, ov.Y, ov.StartTime, ov.EndTime, ov.BgOpacity} {
+		if math.IsNaN(v) || math.IsInf(v, 0) || v < 0 {
+			return "position, times and bg_opacity must be non-negative numbers"
+		}
+	}
+	if ov.X > 100 || ov.Y > 100 || ov.BgOpacity > 1 {
+		return "x and y must be 0-100 and bg_opacity 0-1"
+	}
+	return ""
 }

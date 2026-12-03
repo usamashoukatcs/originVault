@@ -282,7 +282,7 @@ No section labels. No headers. No "Now let's talk about the rise." Just keep tal
     "In 2000 a company was offered $50 million to be acquired by Amazon. They said no. You know them today as Blockbuster."
   Reveal the subject name in the last sentence of this section. FORBIDDEN: starting with a year.
 
-  SECTION 2 — THE BACKGROUND (~15% of script)
+  SECTION 2 — THE BACKGROUND (~15%% of script)
   Who are they? Where did they come from? What was the world like before they existed?
   Write it like you're telling a friend the backstory over dinner — not a company bio.
   Ground the viewer: founder's full name, personality, origin, what problem they saw, what they built first.
@@ -291,7 +291,7 @@ No section labels. No headers. No "Now let's talk about the rise." Just keep tal
   "Ferruccio Lamborghini was not a dreamer. He was a farmer and a mechanic who just didn't like being told his car was bad."
   End this section with a micro-cliffhanger that teases the rise: "And for a while, it worked better than anyone dared to imagine."
 
-  SECTION 3 — THE RISE, with turning points (~20% of script)
+  SECTION 3 — THE RISE, with turning points (~20%% of script)
   Don't list milestones. Show the DECISIONS and MOMENTS that changed everything.
   Every turning point: who decided what, when, and why it mattered. Use BUT/THEREFORE causality.
   "They had 10 stores. Then a manager named Harry Cunningham said: what if we let stores keep their own hours? Within 5 years they had 1,000."
@@ -299,7 +299,7 @@ No section labels. No headers. No "Now let's talk about the rise." Just keep tal
   Build EMOTIONAL INVESTMENT here — give the viewer one moment to admire the company before the fall.
   End with a re-hook that opens the next loop: "Up to this point, this is a success story. And that is exactly the problem."
 
-  SECTION 4 — THE CONFLICT OR CHALLENGE (~20% of script)
+  SECTION 4 — THE CONFLICT OR CHALLENGE (~20%% of script)
   Every great company story has a villain: bad debt, wrong technology bet, ruthless competitor, internal power struggle, founder's ego.
   Name the villain. Be specific. Who made the bad call? When? What were they thinking?
   Include at least one REAL QUOTE from someone who was there — ideally one that aged badly.
@@ -307,14 +307,14 @@ No section labels. No headers. No "Now let's talk about the rise." Just keep tal
   "The strange thing is, they could see Netflix coming. They just didn't think it mattered."
   Re-hook: "And here is the part nobody talks about..." or "Up to this point this looks like a success story. It is not."
 
-  SECTION 5 — THE FALL OR CURRENT SITUATION (~20% of script)
+  SECTION 5 — THE FALL OR CURRENT SITUATION (~20%% of script)
   What actually happened? Did they survive? Are they struggling? Is this a cautionary tale or a comeback story?
   Be honest. Don't soften it. If they went bankrupt, say bankrupt. If they sold for pennies on the dollar, say that.
   If they survived against the odds, make that feel EARNED, not inevitable.
   Use BUT/THEREFORE to show the chain of consequences — not a list of what happened.
   Include current state with the most recent available figures.
 
-  SECTION 6 — THE LESSON AND TAKEAWAY (~10% of script)
+  SECTION 6 — THE LESSON AND TAKEAWAY (~10%% of script)
   Close every open loop you planted. The viewer stayed for the answer — give it to them.
   End with 2-3 sentences that give the viewer something to walk away with and REPEAT to other people.
   Not a moral lecture. Something specific to THIS story that no other video could end with.
@@ -383,7 +383,7 @@ THE GOLDEN RULE: Every clip must show LITERALLY what the narrator is saying at t
   Script says "The Southland Ice Company in Dallas" → show Dallas or an ice company in 1920s
   Script says "they spent $21 billion to buy Speedway" → stat card: "$21B" / "Speedway acquisition"
   Script says "3,800 locations across 36 states" → stat card: "3,800" / "Speedway locations acquired"
-  Script says "Nokia had 40% of the global phone market" → stat card: "40%" / "of global phone market"
+  Script says "Nokia had 40%% of the global phone market" → stat card: "40%%" / "of global phone market"
   Script says "Ferruccio Lamborghini in 1963" → his portrait photo
   Script says "the 350 GT was their first real sports car" → photo of the Lamborghini 350 GT
   NEVER show a generic "business meeting" or "workers" clip when the script names a specific thing.
@@ -396,8 +396,8 @@ When the script says a specific number, dollar amount, percentage, or count — 
     → visual_type: "stat", stat: { big_number: "$21B", label: "Speedway acquisition", context: "2021" }
   Script: "more than 150,000 convenience stores in the United States"
     → visual_type: "stat", stat: { big_number: "150,000+", label: "convenience stores in the US", context: "" }
-  Script: "Nokia owned 40% of the global phone market"
-    → visual_type: "stat", stat: { big_number: "40%", label: "of global phone market at peak", context: "2007" }
+  Script: "Nokia owned 40%% of the global phone market"
+    → visual_type: "stat", stat: { big_number: "40%%", label: "of global phone market at peak", context: "2007" }
   Script: "closing 645 US stores over the next year"
     → visual_type: "stat", stat: { big_number: "645", label: "US stores closing", context: "" }
 USE THIS for every major number in the script. A stat card is more powerful than any stock photo.
@@ -509,7 +509,7 @@ When to use it:
   - First cue of the video: 3-6 word teaser that makes the viewer lean in
     hook_text: "The company that changed everything"
   - Major stat reveal: just the number, nothing else
-    hook_text: "$21 BILLION" or "40% of global market"
+    hook_text: "$21 BILLION" or "40%% of global market"
   - End of Section 2 → entering the rise: a forward tease
     hook_text: "And then they got serious"
   - The pivot moment at Section 3 → 4: re-hook signal

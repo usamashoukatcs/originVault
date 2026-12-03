@@ -3,9 +3,11 @@ package main
 import (
 	"encoding/json"
 	"fmt"
+	"net"
 	"net/http"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 
@@ -49,7 +51,9 @@ type Config struct {
 	} `yaml:"wordpress"`
 	OutputDir string `yaml:"output_dir"`
 	Server    struct {
-		Port int `yaml:"port"`
+		Host           string   `yaml:"host"`
+		Port           int      `yaml:"port"`
+		AllowedOrigins []string `yaml:"allowed_origins"`
 	} `yaml:"server"`
 }
 
@@ -182,10 +186,15 @@ func main() {
 		})
 	}
 
-	handler := corsMiddleware(mux)
+	host := cfg.Server.Host
+	if host == "" {
+		host = "127.0.0.1"
+	}
+
+	handler := localOnlyMiddleware(mux, host, port, cfg.Server.AllowedOrigins)
 	fmt.Printf("OriginVault dashboard → http://localhost:%d\n", port)
 	srv := &http.Server{
-		Addr:         fmt.Sprintf(":%d", port),
+		Addr:         net.JoinHostPort(host, strconv.Itoa(port)),
 		Handler:      handler,
 		ReadTimeout:  10 * time.Minute,
 		WriteTimeout: 10 * time.Minute,
@@ -196,12 +205,43 @@ func main() {
 	}
 }
 
-// corsMiddleware allows the Vite dev server (port 5173) to call the API (port 8080).
-func corsMiddleware(next http.Handler) http.Handler {
+func localOnlyMiddleware(next http.Handler, host string, port int, extraOrigins []string) http.Handler {
+	allowedHosts := map[string]bool{"localhost": true, "127.0.0.1": true, "::1": true}
+	if host != "0.0.0.0" && host != "::" {
+		allowedHosts[host] = true
+	}
+
+	allowedOrigins := map[string]bool{}
+	for _, h := range []string{"localhost", "127.0.0.1"} {
+		allowedOrigins[fmt.Sprintf("http://%s:%d", h, port)] = true
+		allowedOrigins["http://"+h+":5173"] = true
+	}
+	for _, o := range extraOrigins {
+		allowedOrigins[strings.TrimRight(o, "/")] = true
+	}
+
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Access-Control-Allow-Origin", "*")
-		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
-		w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
+		reqHost := r.Host
+		if h, _, err := net.SplitHostPort(reqHost); err == nil {
+			reqHost = h
+		}
+		reqHost = strings.Trim(reqHost, "[]")
+		if !allowedHosts[reqHost] {
+			jsonErr(w, http.StatusForbidden, "host not allowed")
+			return
+		}
+
+		w.Header().Add("Vary", "Origin")
+		if origin := r.Header.Get("Origin"); origin != "" {
+			if !allowedOrigins[origin] {
+				jsonErr(w, http.StatusForbidden, "origin not allowed")
+				return
+			}
+			w.Header().Set("Access-Control-Allow-Origin", origin)
+			w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
+			w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
+		}
+
 		if r.Method == http.MethodOptions {
 			w.WriteHeader(http.StatusNoContent)
 			return

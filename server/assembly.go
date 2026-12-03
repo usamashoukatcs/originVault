@@ -385,11 +385,25 @@ func concatenateClips(clips []string, outputPath string) error {
 // burnOverlays re-encodes the video with all user-defined text overlays.
 func burnOverlays(inputPath, outputPath string, overlays []Overlay) error {
 	// build a single -vf filter chain from all overlays
+	textDir, err := os.MkdirTemp("", "originvault-overlays-")
+	if err != nil {
+		return err
+	}
+	defer os.RemoveAll(textDir)
+
 	var parts []string
-	for _, ov := range overlays {
-		text := strings.ReplaceAll(ov.Text, "'", "\\'")
-		text = strings.ReplaceAll(text, ":", "\\:")
-		text = strings.ReplaceAll(text, "%", "\\%")
+	for i, ov := range overlays {
+		if msg := validateOverlay(&ov); msg != "" {
+			return fmt.Errorf("invalid overlay %s: %s", ov.ID, msg)
+		}
+
+		textFile := filepath.Join(textDir, fmt.Sprintf("overlay_%d.txt", i))
+		if err := os.WriteFile(textFile, []byte(ov.Text), 0o600); err != nil {
+			return err
+		}
+		if strings.ContainsAny(textFile, "'\\:,;[]") {
+			return fmt.Errorf("unsafe temp path for overlay text")
+		}
 
 		var xExpr string
 		if ov.Centered {
@@ -417,8 +431,8 @@ func burnOverlays(inputPath, outputPath string, overlays []Overlay) error {
 		}
 
 		dt := fmt.Sprintf(
-			"drawtext=text='%s':fontcolor=%s:fontsize=%d:font=%s:x=%s:y=%s:enable='between(t,%.2f,%.2f)'",
-			text, color, fs, fontStyle, xExpr, yExpr, ov.StartTime, ov.EndTime,
+			"drawtext=textfile='%s':expansion=none:fontcolor=%s:fontsize=%d:font=%s:x=%s:y=%s:enable='between(t,%.2f,%.2f)'",
+			textFile, color, fs, fontStyle, xExpr, yExpr, ov.StartTime, ov.EndTime,
 		)
 		if bgOpacity > 0 {
 			dt += fmt.Sprintf(":box=1:boxcolor=black@%.2f:boxborderw=10", bgOpacity)
@@ -610,7 +624,13 @@ func sanitize(title string) string {
 }
 
 // downloadClipFile downloads a remote file to destPath.
+const maxClipBytes = 1 << 30
+
 func downloadClipFile(fileURL, destPath string) error {
+	if u, err := url.Parse(fileURL); err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+		return fmt.Errorf("download_url must be an http(s) link")
+	}
+
 	// Strip UTM/tracking query params from Wikimedia URLs — they trigger stricter rate limits
 	if strings.Contains(fileURL, "upload.wikimedia.org") {
 		if u, err := url.Parse(fileURL); err == nil {
@@ -665,9 +685,13 @@ func downloadClipFile(fileURL, destPath string) error {
 			resp.Body.Close()
 			return err
 		}
-		_, err = io.Copy(out, resp.Body)
+		n, err := io.Copy(out, io.LimitReader(resp.Body, maxClipBytes+1))
 		resp.Body.Close()
 		out.Close()
+		if err == nil && n > maxClipBytes {
+			os.Remove(destPath)
+			return fmt.Errorf("file is larger than 1 GB")
+		}
 		return err
 	}
 	return fmt.Errorf("download failed after retries: %s", fileURL)

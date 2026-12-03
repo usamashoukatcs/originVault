@@ -31,3 +31,8 @@ wordpress:
   app_password: ""  # WordPress Application Password: Users → Profile → Application Passwords (NOT your login password)
 
 output_dir: "output"
+
+server:
+  host: "127.0.0.1"   # keep the dashboard on this machine only
+  port: 8080
+  allowed_origins: [] # extra browser origins allowed to call the API
