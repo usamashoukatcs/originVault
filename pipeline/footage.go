@@ -78,7 +78,7 @@ func DownloadFootageForCues(cfg FootageConfig, outputDir string, cues []ClipCue,
 			prevVisualType = cue.VisualType
 			continue
 		}
-		os.Remove(clipPath)
+		_ = os.Remove(clipPath)
 
 		if cue.VisualType != "" && cue.VisualType == prevVisualType {
 			fmt.Printf("  WARNING: cue %d has same visual_type as previous (%s) — may look repetitive\n", i+1, cue.VisualType)
@@ -110,7 +110,7 @@ func DownloadFootageForCues(cfg FootageConfig, outputDir string, cues []ClipCue,
 		// the same stock clip doesn't appear twice in the video.
 		if err == nil && src.URL != "" && usedSourceURLs[src.URL] {
 			fmt.Printf("  [%d/%d] duplicate clip detected (same URL as earlier clip) — retrying\n", i+1, len(cues))
-			os.Remove(clipPath)
+			_ = os.Remove(clipPath)
 			variedCue := cue
 			variedCue.ImageQuery = cue.ImageQuery + " alternate scene"
 			variedCue.Keyword = cue.Keyword + " different"
@@ -164,7 +164,7 @@ func DownloadFootagePortrait(cfg FootageConfig, outputDir string, scenes []strin
 			sources = append(sources, ClipSource{Source: "cached"})
 			continue
 		}
-		os.Remove(clipPath)
+		_ = os.Remove(clipPath)
 
 		fmt.Printf("    [%d/%d] %s\n", i+1, len(scenes), scene)
 		src, err := getBestClip(cfg, ClipCue{Keyword: scene}, clipPath, true, nil)
@@ -609,8 +609,11 @@ func searchWikimediaCommons(query string) (imageURL, pageURL string, err error) 
 				} `json:"pages"`
 			} `json:"query"`
 		}
-		json.NewDecoder(resp2.Body).Decode(&infoResult)
-		resp2.Body.Close()
+		decodeErr := json.NewDecoder(resp2.Body).Decode(&infoResult)
+		_ = resp2.Body.Close()
+		if decodeErr != nil {
+			continue
+		}
 
 		for _, page := range infoResult.Query.Pages {
 			if len(page.ImageInfo) == 0 {

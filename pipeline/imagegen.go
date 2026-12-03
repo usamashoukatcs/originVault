@@ -86,7 +86,7 @@ func getBestClip(cfg FootageConfig, cue ClipCue, outputPath string, portrait boo
 				fmt.Printf("    [news-screenshot] %s\n", extractDomain(article.URL))
 				return ClipSource{Source: "news", URL: article.URL}, nil
 			}
-			os.Remove(imgPath)
+			_ = os.Remove(imgPath)
 		} else {
 			fmt.Printf("    news og:image failed: %v\n", err)
 		}
@@ -129,7 +129,7 @@ func getBestClip(cfg FootageConfig, cue ClipCue, outputPath string, portrait boo
 					} else {
 						encErr = imageToVideoClip(imgPath, outputPath, duration, portrait)
 					}
-					os.Remove(imgPath)
+					_ = os.Remove(imgPath)
 					if encErr == nil {
 						fmt.Printf("    [commons-direct] %s\n", cue.ImageQuery)
 						return ClipSource{Source: "wikimedia-commons", URL: pgURL}, nil
@@ -170,7 +170,7 @@ func getBestClip(cfg FootageConfig, cue ClipCue, outputPath string, portrait boo
 				encErr = imageToVideoClip(imgPath, outputPath, duration, portrait)
 			}
 		}
-		os.Remove(imgPath)
+		_ = os.Remove(imgPath)
 		if encErr == nil {
 			animLabel := ""
 			if cue.Animate {
@@ -204,7 +204,7 @@ func getBestClip(cfg FootageConfig, cue ClipCue, outputPath string, portrait boo
 					} else {
 						encErr = imageToVideoClip(imgPath, outputPath, duration, portrait)
 					}
-					os.Remove(imgPath)
+					_ = os.Remove(imgPath)
 					if encErr == nil {
 						fmt.Printf("    [wikimedia-commons] %s\n", q)
 						return ClipSource{Source: "wikimedia-commons", URL: pgURL}, nil
@@ -228,13 +228,13 @@ func getBestClip(cfg FootageConfig, cue ClipCue, outputPath string, portrait boo
 					} else {
 						encErr = imageToVideoClip(imgPath, outputPath, duration, portrait)
 					}
-					os.Remove(imgPath)
+					_ = os.Remove(imgPath)
 					if encErr == nil {
 						fmt.Printf("    [duckduckgo]\n")
 						return ClipSource{Source: "duckduckgo", URL: imgURL}, nil
 					}
 				}
-				os.Remove(imgPath)
+				_ = os.Remove(imgPath)
 			}
 		}
 	}
@@ -298,7 +298,7 @@ func getBestClip(cfg FootageConfig, cue ClipCue, outputPath string, portrait boo
 				} else {
 					encErr = imageToVideoClip(imgPath, outputPath, duration, portrait)
 				}
-				os.Remove(imgPath)
+				_ = os.Remove(imgPath)
 				if encErr == nil {
 					fmt.Printf("    [pixabay-photo] score=%d\n", score)
 					return ClipSource{Source: "pixabay-photo", URL: pgURL}, nil
@@ -319,7 +319,7 @@ func getBestClip(cfg FootageConfig, cue ClipCue, outputPath string, portrait boo
 				} else {
 					encErr = imageToVideoClip(imgPath, outputPath, duration, portrait)
 				}
-				os.Remove(imgPath)
+				_ = os.Remove(imgPath)
 				if encErr == nil {
 					fmt.Printf("    [unsplash] score=%d\n", score)
 					return ClipSource{Source: "unsplash", URL: pgURL}, nil
@@ -382,10 +382,10 @@ func getBestClip(cfg FootageConfig, cue ClipCue, outputPath string, portrait boo
 		}
 		if encErr := encodeImage(); encErr != nil {
 			fmt.Printf("    %s encode failed: %v\n", gen.name, encErr)
-			os.Remove(imgPath)
+			_ = os.Remove(imgPath)
 			continue
 		}
-		os.Remove(imgPath)
+		_ = os.Remove(imgPath)
 		fmt.Printf("    [%s]\n", gen.name)
 		return ClipSource{Source: gen.name, URL: "AI Generated (" + gen.name + ")"}, nil
 	}
@@ -1221,12 +1221,14 @@ func falQueueWait(modelID, apiKey, requestID string, timeout time.Duration) ([]b
 			continue
 		}
 		statusBytes, _ := io.ReadAll(statusResp.Body)
-		statusResp.Body.Close()
+		_ = statusResp.Body.Close()
 
 		var status struct {
 			Status string `json:"status"`
 		}
-		json.Unmarshal(statusBytes, &status)
+		if err := json.Unmarshal(statusBytes, &status); err != nil {
+			continue
+		}
 
 		switch status.Status {
 		case "COMPLETED":

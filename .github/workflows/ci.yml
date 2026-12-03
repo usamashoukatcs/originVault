@@ -31,6 +31,5 @@ jobs:
 
       # G204: ffmpeg and other tools are run with exec.Command argument lists, never through a shell.
       # G304: file paths are built by the app inside its own output folders, not taken from requests.
-      # G104: unchecked errors are tracked separately; they are not exploitable.
       - name: gosec
-        run: go run github.com/securego/gosec/v2/cmd/gosec@v2.30.0 -exclude=G104,G204,G304 ./...
+        run: go run github.com/securego/gosec/v2/cmd/gosec@v2.30.0 -exclude=G204,G304 ./...

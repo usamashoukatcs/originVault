@@ -42,17 +42,23 @@ func LogToExcel(record VideoRecord) error {
 
 	if _, err := os.Stat(excelFile); os.IsNotExist(err) {
 		f = excelize.NewFile()
-		f.SetSheetName("Sheet1", sheetName)
+		if err := f.SetSheetName("Sheet1", sheetName); err != nil {
+			return fmt.Errorf("failed to name sheet: %w", err)
+		}
 		for i, h := range headers {
 			cell, _ := excelize.CoordinatesToCellName(i+1, 1)
-			f.SetCellValue(sheetName, cell, h)
+			if err := f.SetCellValue(sheetName, cell, h); err != nil {
+				return fmt.Errorf("failed to write header: %w", err)
+			}
 		}
 		style, _ := f.NewStyle(&excelize.Style{
 			Font: &excelize.Font{Bold: true, Color: "FFFFFF"},
 			Fill: excelize.Fill{Type: "pattern", Color: []string{"4472C4"}, Pattern: 1},
 		})
 		endCell, _ := excelize.CoordinatesToCellName(len(headers), 1)
-		f.SetCellStyle(sheetName, "A1", endCell, style)
+		if err := f.SetCellStyle(sheetName, "A1", endCell, style); err != nil {
+			return fmt.Errorf("failed to style header: %w", err)
+		}
 	} else {
 		var err error
 		f, err = excelize.OpenFile(excelFile)
@@ -87,7 +93,9 @@ func LogToExcel(record VideoRecord) error {
 
 	for i, v := range values {
 		cell, _ := excelize.CoordinatesToCellName(i+1, nextRow)
-		f.SetCellValue(sheetName, cell, v)
+		if err := f.SetCellValue(sheetName, cell, v); err != nil {
+			return fmt.Errorf("failed to write cell %s: %w", cell, err)
+		}
 	}
 
 	// column widths
@@ -100,7 +108,9 @@ func LogToExcel(record VideoRecord) error {
 		"M": 12, "N": 35,
 	}
 	for col, width := range widths {
-		f.SetColWidth(sheetName, col, col, width)
+		if err := f.SetColWidth(sheetName, col, col, width); err != nil {
+			return fmt.Errorf("failed to set column width: %w", err)
+		}
 	}
 
 	// wrap text for description column
@@ -108,7 +118,9 @@ func LogToExcel(record VideoRecord) error {
 		Alignment: &excelize.Alignment{WrapText: true, Vertical: "top"},
 	})
 	descCell, _ := excelize.CoordinatesToCellName(4, nextRow)
-	f.SetCellStyle(sheetName, descCell, descCell, wrapStyle)
+	if err := f.SetCellStyle(sheetName, descCell, descCell, wrapStyle); err != nil {
+		return fmt.Errorf("failed to style description: %w", err)
+	}
 
 	return f.SaveAs(excelFile)
 }

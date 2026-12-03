@@ -95,7 +95,9 @@ type Store struct {
 }
 
 func NewStore(rootDir string) *Store {
-	os.MkdirAll(rootDir, 0o750)
+	if err := os.MkdirAll(rootDir, 0o750); err != nil {
+		fmt.Printf("[store] cannot create %s: %v\n", rootDir, err)
+	}
 	s := &Store{rootDir: rootDir}
 	s.resetStuckIdeas()
 	return s
@@ -116,7 +118,9 @@ func (s *Store) resetStuckIdeas() {
 		}
 	}
 	if changed {
-		s.saveIdeas(ideas)
+		if err := s.saveIdeas(ideas); err != nil {
+			fmt.Printf("[store] could not reset ideas: %v\n", err)
+		}
 	}
 }
 
@@ -203,7 +207,9 @@ func (s *Store) CreateProject(topic string) (*Project, error) {
 		OutputDir: p.OutputDir,
 		CreatedAt: p.CreatedAt,
 	}}, index...)
-	s.writeIndex(index)
+	if err := s.writeIndex(index); err != nil {
+		return nil, err
+	}
 
 	return p, nil
 }
@@ -322,7 +328,7 @@ func (s *Store) DeleteProject(id string) error {
 		return err
 	}
 	if outputDir != "" {
-		os.RemoveAll(outputDir)
+		return os.RemoveAll(outputDir)
 	}
 	return nil
 }
@@ -459,7 +465,9 @@ func (s *Store) AppendLog(id, line string) {
 	if len(p.StatusLog) > 200 {
 		p.StatusLog = p.StatusLog[len(p.StatusLog)-200:]
 	}
-	s.SaveProject(p)
+	if err := s.SaveProject(p); err != nil {
+		fmt.Printf("[store] could not save project %s: %v\n", id, err)
+	}
 }
 
 // SetStatus updates the project status and logs a message.
@@ -472,5 +480,7 @@ func (s *Store) SetStatus(id, status, logLine string) {
 	if logLine != "" {
 		p.StatusLog = append(p.StatusLog, logLine)
 	}
-	s.SaveProject(p)
+	if err := s.SaveProject(p); err != nil {
+		fmt.Printf("[store] could not save project %s: %v\n", id, err)
+	}
 }

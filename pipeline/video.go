@@ -118,7 +118,9 @@ func AssembleVideo(title string, result *VoiceoverResult, script string, cues []
 	clipDurations := frameAlignDurations(computeClipDurations(result, cues, numCues, totalDuration), videoFPS)
 
 	tmpDir := filepath.Dir(outputPath) + "/tmp_clips"
-	os.MkdirAll(tmpDir, 0o750)
+	if err := os.MkdirAll(tmpDir, 0o750); err != nil {
+		return err
+	}
 	defer os.RemoveAll(tmpDir)
 
 	var trimmedClips []string

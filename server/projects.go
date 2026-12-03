@@ -162,7 +162,10 @@ func handleGenerateScript(w http.ResponseWriter, r *http.Request) {
 		VideoLengthMax int    `json:"video_length_max"`
 		Subject        string `json:"subject"` // optional override
 	}
-	json.NewDecoder(r.Body).Decode(&body)
+	if err := decodeOptionalJSON(r, &body); err != nil {
+		jsonErr(w, 400, "invalid JSON body")
+		return
+	}
 
 	minLen := body.VideoLengthMin
 	maxLen := body.VideoLengthMax
@@ -287,7 +290,10 @@ func handleThumbnailPrompt(w http.ResponseWriter, r *http.Request) {
 	var body struct {
 		Theme string `json:"theme"` // optional: "red" | "gold" | "blue"
 	}
-	json.NewDecoder(r.Body).Decode(&body)
+	if err := decodeOptionalJSON(r, &body); err != nil {
+		jsonErr(w, 400, "invalid JSON body")
+		return
+	}
 	accentTheme := body.Theme
 	if accentTheme != "red" && accentTheme != "gold" && accentTheme != "blue" {
 		accentTheme = "red" // dramatic default

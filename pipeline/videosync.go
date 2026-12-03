@@ -72,7 +72,7 @@ func fitClipDuration(path string, want float64) (float64, error) {
 		tmp,
 	)
 	if out, err := exec.Command("ffmpeg", args...).CombinedOutput(); err != nil {
-		os.Remove(tmp)
+		_ = os.Remove(tmp)
 		return got, fmt.Errorf("fit clip to %.2fs: %w\n%s", want, err, out)
 	}
 	return got, os.Rename(tmp, path)

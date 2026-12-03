@@ -429,8 +429,9 @@ func fetchWikipediaDeep(subject string) ([]ResearchResult, error) {
 		return nil, fmt.Errorf("Wikipedia opensearch parse failed")
 	}
 	var titles, pageURLs []string
-	json.Unmarshal(openSearch[1], &titles)
-	json.Unmarshal(openSearch[3], &pageURLs)
+	if json.Unmarshal(openSearch[1], &titles) != nil || json.Unmarshal(openSearch[3], &pageURLs) != nil {
+		return nil, fmt.Errorf("Wikipedia opensearch parse failed")
+	}
 	if len(titles) == 0 {
 		return nil, fmt.Errorf("no Wikipedia article for: %s", subject)
 	}
@@ -458,7 +459,9 @@ func fetchWikipediaDeep(subject string) ([]ResearchResult, error) {
 	defer resp2.Body.Close()
 
 	var extractData map[string]interface{}
-	json.NewDecoder(resp2.Body).Decode(&extractData)
+	if err := json.NewDecoder(resp2.Body).Decode(&extractData); err != nil {
+		return nil, fmt.Errorf("Wikipedia article parse failed: %w", err)
+	}
 
 	fullText := ""
 	if q, ok := extractData["query"].(map[string]interface{}); ok {

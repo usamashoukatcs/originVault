@@ -54,7 +54,9 @@ func TranscribeAudio(apiKey string, audioData []byte, filename string) (*Transcr
 	if _, err := tmpIn.Write(audioData); err != nil {
 		return nil, err
 	}
-	tmpIn.Close()
+	if err := tmpIn.Close(); err != nil {
+		return nil, err
+	}
 
 	// Convert unsupported formats (e.g. .aac) to MP3
 	mp3Path := tmpIn.Name()
@@ -154,7 +156,9 @@ func sendToWhisper(apiKey string, audioData []byte, filename string) (*whisperVe
 	_ = w.WriteField("model", "whisper-1")
 	_ = w.WriteField("response_format", "verbose_json")
 	_ = w.WriteField("temperature", "0")
-	w.Close()
+	if err := w.Close(); err != nil {
+		return nil, err
+	}
 
 	req, err := http.NewRequest("POST", "https://api.openai.com/v1/audio/transcriptions", &buf)
 	if err != nil {
@@ -177,7 +181,9 @@ func sendToWhisper(apiKey string, audioData []byte, filename string) (*whisperVe
 		var e struct {
 			Error struct{ Message string } `json:"error"`
 		}
-		json.Unmarshal(body, &e)
+		if json.Unmarshal(body, &e) != nil || e.Error.Message == "" {
+			return nil, fmt.Errorf("whisper API error: HTTP %d", resp.StatusCode)
+		}
 		return nil, fmt.Errorf("whisper API error: %s", e.Error.Message)
 	}
 

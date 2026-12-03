@@ -1,7 +1,6 @@
 package main
 
 import (
-	"encoding/json"
 	"fmt"
 	"net/http"
 
@@ -52,7 +51,10 @@ func handlePublishBlogPost(w http.ResponseWriter, r *http.Request) {
 	var body struct {
 		Status string `json:"status"` // "draft" | "publish"
 	}
-	json.NewDecoder(r.Body).Decode(&body)
+	if err := decodeOptionalJSON(r, &body); err != nil {
+		jsonErr(w, 400, "invalid JSON body")
+		return
+	}
 	if body.Status == "" {
 		body.Status = "draft"
 	}

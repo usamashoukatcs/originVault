@@ -180,7 +180,10 @@ func handleGenerateAIImage(w http.ResponseWriter, r *http.Request) {
 		Prompt string `json:"prompt"`
 		Model  string `json:"model"`
 	}
-	json.NewDecoder(r.Body).Decode(&body)
+	if err := decodeOptionalJSON(r, &body); err != nil {
+		jsonErr(w, 400, "invalid JSON body")
+		return
+	}
 
 	if body.Prompt == "" {
 		cue := p.Cues[idx]
@@ -250,7 +253,7 @@ func handleGenerateAIImage(w http.ResponseWriter, r *http.Request) {
 
 	p2, _ := store.GetProject(id)
 	if p2 == nil || idx >= len(p2.Cues) {
-		os.Remove(imgPath)
+		_ = os.Remove(imgPath)
 		jsonErr(w, 500, "project not found after generation")
 		return
 	}

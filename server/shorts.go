@@ -28,7 +28,10 @@ func handleAssembleShorts(w http.ResponseWriter, r *http.Request) {
 
 	proj := p
 	proj.ShortsStatus = "assembling"
-	store.SaveProject(proj)
+	if err := store.SaveProject(proj); err != nil {
+		jsonErr(w, 500, "could not save project")
+		return
+	}
 	jsonOK(w, map[string]string{"status": "assembling"})
 
 	go func() {
@@ -67,7 +70,7 @@ func handleAssembleShorts(w http.ResponseWriter, r *http.Request) {
 		} else {
 			proj.ShortsStatus = "error"
 		}
-		store.SaveProject(proj)
+		saveProject(proj)
 		logf("Shorts assembly finished.")
 	}()
 }

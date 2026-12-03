@@ -2,7 +2,9 @@ package main
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
+	"io"
 	"net"
 	"net/http"
 	"os"
@@ -252,13 +254,33 @@ func localOnlyMiddleware(next http.Handler, host string, port int, extraOrigins 
 
 func jsonOK(w http.ResponseWriter, v any) {
 	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(v)
+	_ = json.NewEncoder(w).Encode(v)
 }
 
 func jsonErr(w http.ResponseWriter, status int, msg string) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
-	json.NewEncoder(w).Encode(map[string]string{"error": msg})
+	_ = json.NewEncoder(w).Encode(map[string]string{"error": msg})
+}
+
+func decodeOptionalJSON(r *http.Request, v any) error {
+	err := json.NewDecoder(r.Body).Decode(v)
+	if errors.Is(err, io.EOF) {
+		return nil
+	}
+	return err
+}
+
+func saveProject(p *Project) {
+	if err := store.SaveProject(p); err != nil {
+		fmt.Printf("[store] could not save project %s: %v\n", p.ID, err)
+	}
+}
+
+func updateIdea(idea Idea) {
+	if err := store.UpdateIdea(idea); err != nil {
+		fmt.Printf("[store] could not save idea %s: %v\n", idea.ID, err)
+	}
 }
 
 func loadConfig(path string) (*Config, error) {

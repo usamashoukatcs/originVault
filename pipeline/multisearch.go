@@ -35,8 +35,11 @@ func resolveDoH(host string) (string, error) {
 				Data string `json:"data"`
 			} `json:"Answer"`
 		}
-		json.NewDecoder(resp.Body).Decode(&result)
-		resp.Body.Close()
+		decodeErr := json.NewDecoder(resp.Body).Decode(&result)
+		_ = resp.Body.Close()
+		if decodeErr != nil {
+			continue
+		}
 		for _, a := range result.Answer {
 			if a.Type == 1 { // A record
 				return a.Data, nil
@@ -477,8 +480,11 @@ func SearchCommonsMulti(query string) ([]SearchResult, error) {
 				} `json:"pages"`
 			} `json:"query"`
 		}
-		json.NewDecoder(resp2.Body).Decode(&infoResult)
-		resp2.Body.Close()
+		decodeErr := json.NewDecoder(resp2.Body).Decode(&infoResult)
+		_ = resp2.Body.Close()
+		if decodeErr != nil {
+			continue
+		}
 
 		for _, page := range infoResult.Query.Pages {
 			if len(page.ImageInfo) == 0 {
@@ -633,7 +639,7 @@ func SearchDDGMulti(query string) ([]SearchResult, error) {
 				probes[i] = probeResult{i, false}
 				return
 			}
-			resp.Body.Close()
+			_ = resp.Body.Close()
 			probes[i] = probeResult{i, resp.StatusCode == http.StatusOK}
 		}(i, c.proxy)
 	}

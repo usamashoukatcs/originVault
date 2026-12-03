@@ -196,7 +196,7 @@ OriginVault is a single-user tool that runs on your own machine and holds paid A
 - Clip downloads only accept `http(s)` URLs and stop at 1 GB.
 - `config.yaml` (API keys) is git-ignored, and the repository history contains no keys.
 - Generated files are written with owner-only permissions (`0600`, folders `0750`), and the transcription upload is capped at about 30 MB.
-- CI runs `go vet`, the tests, `govulncheck` and `gosec` on every push and pull request.
+- CI runs `go vet`, the tests, `govulncheck` and `gosec` on every push and pull request. Every error from file writes, saves and API responses is checked. The only gosec rules turned off are G204 (all commands use argument lists, no shell) and G304 (all paths are built by the app), with the reasons in the workflow.
 
 Not covered yet: the dashboard has no login, so anyone with access to your user account on this machine can use it. Downloads aren't restricted to known stock and image hosts.
 

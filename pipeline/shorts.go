@@ -11,7 +11,9 @@ import (
 // GenerateShort creates a full short video: voiceover + vertical clips + burnt-in subtitles
 func GenerateShort(index int, short ShortVideo, voiceCfg VoiceConfig, footageCfg FootageConfig, outputDir string) (string, error) {
 	shortDir := filepath.Join(outputDir, fmt.Sprintf("short_%d", index+1))
-	os.MkdirAll(shortDir, 0o750)
+	if err := os.MkdirAll(shortDir, 0o750); err != nil {
+		return "", err
+	}
 
 	fmt.Printf("    Voiceover for short %d...\n", index+1)
 	voicePath := filepath.Join(shortDir, "voiceover.mp3")
@@ -50,7 +52,9 @@ func GenerateShort(index int, short ShortVideo, voiceCfg VoiceConfig, footageCfg
 
 func assembleShort(short ShortVideo, voicePath string, clipPaths []string, outputPath string, duration float64, wordTimestamps []WordTimestamp) error {
 	tmpDir := filepath.Dir(outputPath) + "/tmp"
-	os.MkdirAll(tmpDir, 0o750)
+	if err := os.MkdirAll(tmpDir, 0o750); err != nil {
+		return err
+	}
 	defer os.RemoveAll(tmpDir)
 
 	clipDuration := duration / float64(len(clipPaths))
@@ -102,7 +106,9 @@ func assembleShort(short ShortVideo, voicePath string, clipPaths []string, outpu
 	for _, c := range trimmedClips {
 		sb.WriteString(fmt.Sprintf("file '%s'\n", c))
 	}
-	os.WriteFile(concatFile, []byte(sb.String()), 0o600)
+	if err := os.WriteFile(concatFile, []byte(sb.String()), 0o600); err != nil {
+		return err
+	}
 
 	silentVideo := filepath.Join(tmpDir, "silent.mp4")
 	concatCmd := exec.Command("ffmpeg", "-y",

@@ -44,7 +44,9 @@ func GenerateVoiceover(text, outputPath string, cfg VoiceConfig) (*VoiceoverResu
 
 	var chunkPaths []string
 	tmpDir := outputPath + "_chunks"
-	os.MkdirAll(tmpDir, 0o750)
+	if err := os.MkdirAll(tmpDir, 0o750); err != nil {
+		return nil, err
+	}
 	defer os.RemoveAll(tmpDir)
 
 	for i, chunk := range chunks {
@@ -195,7 +197,9 @@ func TranscribeWithTimestamps(apiKey, audioPath string) ([]WordTimestamp, error)
 	_ = writer.WriteField("model", "whisper-1")
 	_ = writer.WriteField("response_format", "verbose_json")
 	_ = writer.WriteField("timestamp_granularities[]", "word")
-	writer.Close()
+	if err := writer.Close(); err != nil {
+		return nil, fmt.Errorf("cannot finish form: %w", err)
+	}
 
 	req, err := http.NewRequest("POST", "https://api.openai.com/v1/audio/transcriptions", &body)
 	if err != nil {

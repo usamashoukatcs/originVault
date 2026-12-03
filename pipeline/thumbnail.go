@@ -82,8 +82,11 @@ var dohLogoClient = &http.Client{
 						Data string `json:"data"`
 					} `json:"Answer"`
 				}
-				json.NewDecoder(resp.Body).Decode(&result)
-				resp.Body.Close()
+				decodeErr := json.NewDecoder(resp.Body).Decode(&result)
+				_ = resp.Body.Close()
+				if decodeErr != nil {
+					continue
+				}
 				for _, a := range result.Answer {
 					if a.Type == 1 {
 						return (&net.Dialer{Timeout: 8 * time.Second}).DialContext(ctx, network, net.JoinHostPort(a.Data, port))

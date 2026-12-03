@@ -93,12 +93,15 @@ func main() {
 		// create a fresh output folder for this restored script
 		today := time.Now().Format("2006-01-02")
 		outputDir = nextVideoDir(filepath.Join(cfg.OutputDir, today))
-		os.MkdirAll(outputDir, 0o750)
+		if err := os.MkdirAll(outputDir, 0o750); err != nil {
+			fmt.Printf("ERROR: cannot create output folder: %v\n", err)
+			os.Exit(1)
+		}
 		// copy the backup JSON into the new folder so --resume works too
 		data2, _ := json.MarshalIndent(script, "", "  ")
-		os.WriteFile(filepath.Join(outputDir, "script_output.json"), data2, 0o600)
-		os.WriteFile(filepath.Join(outputDir, "script.txt"), []byte(formatUploadSheet(script)), 0o600)
-		os.WriteFile(filepath.Join(outputDir, "description.txt"), []byte(script.Description), 0o600)
+		writeOutputFile(filepath.Join(outputDir, "script_output.json"), data2)
+		writeOutputFile(filepath.Join(outputDir, "script.txt"), []byte(formatUploadSheet(script)))
+		writeOutputFile(filepath.Join(outputDir, "description.txt"), []byte(script.Description))
 		fmt.Printf("Restored: %s\n", script.Title)
 		fmt.Printf("Output folder: %s\n\n", outputDir)
 
@@ -135,8 +138,9 @@ func main() {
 			}
 			// save script_output.json now so future resumes work normally
 			data, _ := json.MarshalIndent(script, "", "  ")
-			os.WriteFile(jsonPath, data, 0o600)
-			fmt.Println("  Saved script_output.json for future resumes.")
+			if writeOutputFile(jsonPath, data) {
+				fmt.Println("  Saved script_output.json for future resumes.")
+			}
 		}
 		fmt.Printf("  Title: %s\n  Cues: %d  Shorts: %d\n\n", script.Title, len(script.ClipCues), len(script.Shorts))
 
@@ -335,29 +339,31 @@ func saveScriptOutput(outputDir string, script *pipeline.ScriptOutput, research 
 	// save research so resume mode can use news screenshots
 	if len(research) > 0 {
 		if rdata, err := json.MarshalIndent(research, "", "  "); err == nil {
-			os.WriteFile(filepath.Join(outputDir, "research.json"), rdata, 0o600)
+			writeOutputFile(filepath.Join(outputDir, "research.json"), rdata)
 		}
 	}
 
 	data, _ := json.MarshalIndent(script, "", "  ")
 
 	// primary copy inside the video folder
-	os.WriteFile(filepath.Join(outputDir, "script_output.json"), data, 0o600)
+	writeOutputFile(filepath.Join(outputDir, "script_output.json"), data)
 
 	// backup copy in central backups/ folder (safe even if video folder is deleted)
 	backupDir := "backups"
-	os.MkdirAll(backupDir, 0o750)
+	if err := os.MkdirAll(backupDir, 0o750); err != nil {
+		fmt.Printf("  WARNING: cannot create %s: %v\n", backupDir, err)
+	}
 	slug := sanitizeFilename(script.Title)
 	backupPath := filepath.Join(backupDir, slug+".json")
-	if err := os.WriteFile(backupPath, data, 0o600); err == nil {
+	if writeOutputFile(backupPath, data) {
 		fmt.Printf("  Backup saved: %s\n", backupPath)
 	}
 
 	// human-readable helpers
-	os.WriteFile(filepath.Join(outputDir, "script.txt"), []byte(formatUploadSheet(script)), 0o600)
-	os.WriteFile(filepath.Join(outputDir, "description.txt"), []byte(script.Description), 0o600)
+	writeOutputFile(filepath.Join(outputDir, "script.txt"), []byte(formatUploadSheet(script)))
+	writeOutputFile(filepath.Join(outputDir, "description.txt"), []byte(script.Description))
 	cuesBytes, _ := json.MarshalIndent(script.ClipCues, "", "  ")
-	os.WriteFile(filepath.Join(outputDir, "clip_cues.json"), cuesBytes, 0o600)
+	writeOutputFile(filepath.Join(outputDir, "clip_cues.json"), cuesBytes)
 
 	writeSources(outputDir, research)
 }
@@ -449,8 +455,9 @@ func writeSources(outputDir string, research []pipeline.ResearchResult) {
 		}
 	}
 	path := filepath.Join(outputDir, "sources.txt")
-	os.WriteFile(path, []byte(sb.String()), 0o600)
-	fmt.Printf("  Sources saved: %s\n", path)
+	if writeOutputFile(path, []byte(sb.String())) {
+		fmt.Printf("  Sources saved: %s\n", path)
+	}
 }
 
 func appendFootageSources(outputDir string, cues []pipeline.ClipCue, sources []pipeline.ClipSource) {
@@ -500,7 +507,9 @@ func appendFootageSources(outputDir string, cues []pipeline.ClipCue, sources []p
 		return
 	}
 	defer f.Close()
-	f.WriteString(sb.String())
+	if _, err := f.WriteString(sb.String()); err != nil {
+		fmt.Printf("  WARNING: could not update %s: %v\n", path, err)
+	}
 }
 
 // appendImageCredits appends a Wikipedia image credits section to description.txt.
@@ -538,10 +547,18 @@ func appendImageCredits(outputDir string, cues []pipeline.ClipCue, sources []pip
 	}
 	defer f.Close()
 
-	f.WriteString("\n\n📸 Image Credits (Wikipedia)\n")
-	for _, c := range credits {
-		f.WriteString(c + "\n")
+	text := "\n\n📸 Image Credits (Wikipedia)\n" + strings.Join(credits, "\n") + "\n"
+	if _, err := f.WriteString(text); err != nil {
+		fmt.Printf("  WARNING: could not update %s: %v\n", descPath, err)
 	}
+}
+
+func writeOutputFile(path string, data []byte) bool {
+	if err := os.WriteFile(path, data, 0o600); err != nil {
+		fmt.Printf("  WARNING: could not write %s: %v\n", path, err)
+		return false
+	}
+	return true
 }
 
 func nextVideoDir(dateDir string) string {

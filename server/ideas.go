@@ -2,7 +2,6 @@ package main
 
 import (
 	"encoding/csv"
-	"encoding/json"
 	"fmt"
 	"math/rand"
 	"net/http"
@@ -28,7 +27,10 @@ func handleGenerateIdeas(w http.ResponseWriter, r *http.Request) {
 	var body struct {
 		Count int `json:"count"`
 	}
-	json.NewDecoder(r.Body).Decode(&body)
+	if err := decodeOptionalJSON(r, &body); err != nil {
+		jsonErr(w, 400, "invalid JSON body")
+		return
+	}
 	count := body.Count
 	if count <= 0 {
 		count = 5
@@ -89,7 +91,10 @@ func handleExpandIdea(w http.ResponseWriter, r *http.Request) {
 
 	idea.Status = "expanding"
 	idea.ErrorMsg = ""
-	store.UpdateIdea(*idea)
+	if err := store.UpdateIdea(*idea); err != nil {
+		jsonErr(w, 500, "could not save idea")
+		return
+	}
 	jsonOK(w, idea)
 
 	go func() {
@@ -111,7 +116,7 @@ func handleExpandIdea(w http.ResponseWriter, r *http.Request) {
 			if current, _ := store.GetIdea(iid); current != nil {
 				current.Status = "error"
 				current.ErrorMsg = err.Error()
-				store.UpdateIdea(*current)
+				updateIdea(*current)
 			}
 			return
 		}
@@ -138,7 +143,7 @@ func handleExpandIdea(w http.ResponseWriter, r *http.Request) {
 			current.Cues[i] = DashboardCue{ClipCue: cue}
 		}
 		current.Status = "ready"
-		store.UpdateIdea(*current)
+		updateIdea(*current)
 	}()
 }
 
@@ -218,7 +223,7 @@ func handleCreateProjectFromIdea(w http.ResponseWriter, r *http.Request) {
 			scriptOut.ClipCues = append(scriptOut.ClipCues, c.ClipCue)
 		}
 		saveScriptCompat(p.OutputDir, scriptOut, idea.Research)
-		store.SaveProject(p)
+		saveProject(p)
 	}
 
 	w.WriteHeader(http.StatusCreated)

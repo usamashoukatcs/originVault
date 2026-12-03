@@ -66,8 +66,11 @@ var dohTransport = &http.Transport{
 					Data string `json:"data"`
 				} `json:"Answer"`
 			}
-			json.NewDecoder(resp.Body).Decode(&result)
-			resp.Body.Close()
+			decodeErr := json.NewDecoder(resp.Body).Decode(&result)
+			_ = resp.Body.Close()
+			if decodeErr != nil {
+				continue
+			}
 			for _, a := range result.Answer {
 				if a.Type == 1 {
 					return (&net.Dialer{Timeout: 10 * time.Second}).DialContext(ctx, network, net.JoinHostPort(a.Data, port))
@@ -131,7 +134,9 @@ func handleGenerateVoice(w http.ResponseWriter, r *http.Request) {
 				logf("WARNING: Whisper failed (%s), will use even timing during assembly", shortErr(tsErr))
 			} else {
 				data, _ := json.MarshalIndent(wts, "", "  ")
-				os.WriteFile(tsPath, data, 0o600)
+				if err := os.WriteFile(tsPath, data, 0o600); err != nil {
+					logf("WARNING: could not cache timestamps: %v", err)
+				}
 				logf("Transcribed %d words.", len(wts))
 			}
 		}
@@ -203,7 +208,9 @@ func handleAssemble(w http.ResponseWriter, r *http.Request) {
 			if tsErr == nil {
 				voiceResult.WordTimestamps = wts
 				data, _ := json.MarshalIndent(wts, "", "  ")
-				os.WriteFile(tsPath, data, 0o600)
+				if err := os.WriteFile(tsPath, data, 0o600); err != nil {
+					logf("WARNING: could not cache timestamps: %v", err)
+				}
 				logf("Transcribed %d words.", len(wts))
 			} else {
 				logf("WARNING: Whisper failed, using even timing: %s", shortErr(tsErr))
@@ -234,7 +241,7 @@ func handleAssemble(w http.ResponseWriter, r *http.Request) {
 			for _, e := range entries {
 				n := e.Name()
 				if strings.HasSuffix(n, "_seq.mp4") || isConvertedImageClip(proj.OutputDir, n) {
-					os.Remove(filepath.Join(proj.OutputDir, n))
+					_ = os.Remove(filepath.Join(proj.OutputDir, n))
 				}
 			}
 		}
@@ -255,18 +262,25 @@ func handleAssemble(w http.ResponseWriter, r *http.Request) {
 
 		// 6. Copy final video to exports/ folder for easy access without browser download
 		exportsDir := filepath.Join(store.RootDir(), "exports")
-		os.MkdirAll(exportsDir, 0o750)
+		if err := os.MkdirAll(exportsDir, 0o750); err != nil {
+			logf("WARNING: cannot create exports folder: %v", err)
+		}
 		exportName := sanitize(proj.Title) + ".mp4"
 		exportPath := filepath.Join(exportsDir, exportName)
 		if cpErr := copyFile(videoPath, exportPath); cpErr == nil {
 			logf("Video saved to: %s", exportPath)
 		}
 
-		proj, _ = store.GetProject(id)
+		reloaded, getErr := store.GetProject(id)
+		if getErr != nil {
+			fmt.Printf("[assembly] project %s disappeared: %v\n", id, getErr)
+			return
+		}
+		proj = reloaded
 		proj.VideoPath = videoPath
 		proj.Status = "done"
 		proj.StatusLog = append(proj.StatusLog, fmt.Sprintf("Done! Video saved to: %s", exportPath))
-		store.SaveProject(proj)
+		saveProject(proj)
 	}()
 }
 
@@ -481,7 +495,9 @@ func handleDownload(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "video/mp4")
 	w.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=\"%s.mp4\"", sanitize(p.Title)))
 	w.Header().Set("Content-Length", fmt.Sprintf("%d", info.Size()))
-	io.Copy(w, f)
+	if _, err := io.Copy(w, f); err != nil {
+		fmt.Printf("[download] video transfer stopped: %v\n", err)
+	}
 }
 
 // handleStreamVideo serves the assembled video with Range support for in-browser playback.
@@ -532,7 +548,9 @@ func loadWordTimestamps(p *Project) ([]pipeline.WordTimestamp, int, error) {
 			return nil, 502, fmt.Errorf("transcription failed: %s", shortErr(err))
 		}
 		data, _ := json.MarshalIndent(words, "", "  ")
-		os.WriteFile(tsPath, data, 0o600)
+		if err := os.WriteFile(tsPath, data, 0o600); err != nil {
+			fmt.Printf("[captions] could not cache timestamps: %v\n", err)
+		}
 	}
 	if len(words) == 0 {
 		return nil, 400, fmt.Errorf("no words found in voiceover")
@@ -557,7 +575,9 @@ func handleDownloadCaptions(w http.ResponseWriter, r *http.Request) {
 
 	w.Header().Set("Content-Type", "application/x-subrip; charset=utf-8")
 	w.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=\"%s.srt\"", sanitize(p.Title)))
-	io.WriteString(w, pipeline.BuildSRT(words))
+	if _, err := io.WriteString(w, pipeline.BuildSRT(words)); err != nil {
+		fmt.Printf("[captions] write failed: %v\n", err)
+	}
 }
 
 // handleGenerateChapters splits the script into sections, finds where each
@@ -666,30 +686,32 @@ func downloadClipFile(fileURL, destPath string) error {
 			continue
 		}
 		if resp.StatusCode == http.StatusTooManyRequests {
-			resp.Body.Close()
+			_ = resp.Body.Close()
 			if attempt == len(delays)-1 {
 				return fmt.Errorf("download rate limited (429) after %d retries — try again in a minute", len(delays))
 			}
 			continue
 		}
 		if resp.StatusCode == http.StatusForbidden {
-			resp.Body.Close()
+			_ = resp.Body.Close()
 			return fmt.Errorf("image blocked by source site (403) — pick a different result")
 		}
 		if resp.StatusCode != http.StatusOK {
-			resp.Body.Close()
+			_ = resp.Body.Close()
 			return fmt.Errorf("HTTP %d downloading %s", resp.StatusCode, fileURL)
 		}
 		out, err := os.Create(destPath)
 		if err != nil {
-			resp.Body.Close()
+			_ = resp.Body.Close()
 			return err
 		}
 		n, err := io.Copy(out, io.LimitReader(resp.Body, maxClipBytes+1))
-		resp.Body.Close()
-		out.Close()
+		_ = resp.Body.Close()
+		if closeErr := out.Close(); err == nil {
+			err = closeErr
+		}
 		if err == nil && n > maxClipBytes {
-			os.Remove(destPath)
+			_ = os.Remove(destPath)
 			return fmt.Errorf("file is larger than 1 GB")
 		}
 		return err
@@ -804,9 +826,13 @@ func handleGenerateThumbnail(w http.ResponseWriter, r *http.Request) {
 		}
 		logf("Thumbnail HTML saved: thumbnail.html — open in browser and screenshot at 1280×720")
 
-		proj, _ := store.GetProject(id)
+		proj, err := store.GetProject(id)
+		if err != nil {
+			logf("Thumbnail saved, but the project could not be reloaded: %v", err)
+			return
+		}
 		proj.ThumbnailPath = thumbPath
-		store.SaveProject(proj)
+		saveProject(proj)
 	}()
 }
 
