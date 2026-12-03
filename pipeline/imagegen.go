@@ -479,7 +479,7 @@ func fetchClearbitLogo(companyName, outputPath string) error {
 	if err != nil {
 		return err
 	}
-	return os.WriteFile(outputPath, imgData, 0644)
+	return os.WriteFile(outputPath, imgData, 0o600)
 }
 
 // extractOfficialDomain scans Wikipedia extlinks for a likely official company website.
@@ -698,7 +698,7 @@ const wikiUA = "OriginVault/1.0 (youtube automation pipeline; mailto:contact@ori
 func fetchWikipediaPhoto(name, outputPath string) error {
 	// Cache hit: write cached bytes to the requested output path
 	if cached, ok := wikiPhotoCache[name]; ok {
-		return os.WriteFile(outputPath, cached, 0644)
+		return os.WriteFile(outputPath, cached, 0o600)
 	}
 
 	// Polite delay: Wikimedia rate-limits aggressive clients
@@ -1124,7 +1124,7 @@ func generateImageImagen3(prompt, apiKey, outputPath string, portrait bool) erro
 	if err != nil {
 		return fmt.Errorf("failed to decode base64 image: %w", err)
 	}
-	return os.WriteFile(outputPath, imgData, 0644)
+	return os.WriteFile(outputPath, imgData, 0o600)
 }
 
 // generateImageGPTImage1 generates an image via OpenAI gpt-image-1.
@@ -1175,7 +1175,7 @@ func generateImageGPTImage1(prompt, apiKey, outputPath string, portrait bool) er
 	if err != nil {
 		return fmt.Errorf("failed to decode gpt-image-1 base64: %w", err)
 	}
-	return os.WriteFile(outputPath, imgBytes, 0644)
+	return os.WriteFile(outputPath, imgBytes, 0o600)
 }
 
 // falQueueSubmit posts a job to any fal.ai queue-based model and returns the request ID.

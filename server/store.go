@@ -95,7 +95,7 @@ type Store struct {
 }
 
 func NewStore(rootDir string) *Store {
-	os.MkdirAll(rootDir, 0755)
+	os.MkdirAll(rootDir, 0o750)
 	s := &Store{rootDir: rootDir}
 	s.resetStuckIdeas()
 	return s
@@ -157,7 +157,7 @@ func (s *Store) writeIndex(index []ProjectSummary) error {
 	if err != nil {
 		return err
 	}
-	return os.WriteFile(s.indexPath(), data, 0644)
+	return os.WriteFile(s.indexPath(), data, 0o600)
 }
 
 // CreateProject creates a new project directory and saves the initial record.
@@ -171,7 +171,7 @@ func (s *Store) CreateProject(topic string) (*Project, error) {
 	// pick a unique output directory under rootDir/date/
 	dateDir := filepath.Join(s.rootDir, now.Format("2006-01-02"))
 	outputDir := s.nextVideoDir(dateDir)
-	if err := os.MkdirAll(outputDir, 0755); err != nil {
+	if err := os.MkdirAll(outputDir, 0o750); err != nil {
 		return nil, fmt.Errorf("failed to create output dir: %w", err)
 	}
 
@@ -297,7 +297,7 @@ func (s *Store) saveProject(p *Project) error {
 	if err != nil {
 		return err
 	}
-	return os.WriteFile(s.projectPath(p.OutputDir), data, 0644)
+	return os.WriteFile(s.projectPath(p.OutputDir), data, 0o600)
 }
 
 // DeleteProject removes the project from the index and deletes its output directory from disk.
@@ -372,7 +372,7 @@ func (s *Store) saveIdeas(ideas []Idea) error {
 	if err != nil {
 		return err
 	}
-	return os.WriteFile(s.ideasPath(), data, 0644)
+	return os.WriteFile(s.ideasPath(), data, 0o600)
 }
 
 func (s *Store) ListIdeas() ([]Idea, error) {

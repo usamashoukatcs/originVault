@@ -101,7 +101,7 @@ func handleExpandIdea(w http.ResponseWriter, r *http.Request) {
 		if maxLen <= minLen {
 			maxLen = minLen
 		}
-		videoLength := minLen + rand.Intn(maxLen-minLen+1)
+		videoLength := minLen + rand.Intn(maxLen-minLen+1) // #nosec G404 -- picks a video length, not a secret
 
 		research, _ := pipeline.ResearchTopic(idea.Subject, researchCfg)
 		seoData := pipeline.FetchSEOData(idea.Subject, researchCfg)

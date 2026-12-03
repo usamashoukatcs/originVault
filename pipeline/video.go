@@ -118,7 +118,7 @@ func AssembleVideo(title string, result *VoiceoverResult, script string, cues []
 	clipDurations := frameAlignDurations(computeClipDurations(result, cues, numCues, totalDuration), videoFPS)
 
 	tmpDir := filepath.Dir(outputPath) + "/tmp_clips"
-	os.MkdirAll(tmpDir, 0755)
+	os.MkdirAll(tmpDir, 0o750)
 	defer os.RemoveAll(tmpDir)
 
 	var trimmedClips []string
@@ -203,7 +203,7 @@ func AssembleVideo(title string, result *VoiceoverResult, script string, cues []
 	for _, clip := range trimmedClips {
 		sb.WriteString(fmt.Sprintf("file '%s'\n", clip))
 	}
-	if err := os.WriteFile(concatFile, []byte(sb.String()), 0644); err != nil {
+	if err := os.WriteFile(concatFile, []byte(sb.String()), 0o600); err != nil {
 		return fmt.Errorf("failed to write concat file: %w", err)
 	}
 
@@ -414,7 +414,7 @@ func concatCopied(clips []string, outputPath string) error {
 		abs, _ := filepath.Abs(c)
 		sb.WriteString(fmt.Sprintf("file '%s'\n", abs))
 	}
-	if err := os.WriteFile(tmpList, []byte(sb.String()), 0644); err != nil {
+	if err := os.WriteFile(tmpList, []byte(sb.String()), 0o600); err != nil {
 		return fmt.Errorf("failed to write concat list: %w", err)
 	}
 	defer os.Remove(tmpList)

@@ -178,7 +178,7 @@ func handleGenerateScript(w http.ResponseWriter, r *http.Request) {
 	if maxLen <= minLen {
 		maxLen = minLen
 	}
-	videoLength := minLen + rand.Intn(maxLen-minLen+1)
+	videoLength := minLen + rand.Intn(maxLen-minLen+1) // #nosec G404 -- picks a video length, not a secret
 
 	store.SetStatus(id, "generating", fmt.Sprintf("Starting script generation (%d min video)...", videoLength))
 	jsonOK(w, map[string]string{"status": "generating"})

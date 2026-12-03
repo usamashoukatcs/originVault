@@ -1,5 +1,7 @@
 # OriginVault
 
+[![CI](https://github.com/usamashoukatcs/originVault/actions/workflows/ci.yml/badge.svg)](https://github.com/usamashoukatcs/originVault/actions/workflows/ci.yml)
+
 A fully automated YouTube video production pipeline for faceless channels. OriginVault handles everything from topic research to final video assembly — script, voiceover, footage selection, and thumbnail prompts — through a web dashboard.
 
 **Channel niche**: Untold origin stories of inventions and companies that shaped the world.
@@ -193,7 +195,8 @@ OriginVault is a single-user tool that runs on your own machine and holds paid A
 - FFmpeg runs without a shell, with arguments passed as a list. Overlay text is written to a temporary file and drawn with `expansion=none`, overlay colours must be a colour name or `#RRGGBB`, and sizes, positions and times are range-checked. Text from scripts and web results is escaped before it goes into a filter, so it can't add filters of its own.
 - Clip downloads only accept `http(s)` URLs and stop at 1 GB.
 - `config.yaml` (API keys) is git-ignored, and the repository history contains no keys.
-- `go vet` is clean, tests pass, and govulncheck reports no known vulnerabilities (December 2026).
+- Generated files are written with owner-only permissions (`0600`, folders `0750`), and the transcription upload is capped at about 30 MB.
+- CI runs `go vet`, the tests, `govulncheck` and `gosec` on every push and pull request.
 
 Not covered yet: the dashboard has no login, so anyone with access to your user account on this machine can use it. Downloads aren't restricted to known stock and image hosts.
 

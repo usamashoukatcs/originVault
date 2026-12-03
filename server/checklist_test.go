@@ -10,7 +10,7 @@ import (
 
 func TestProductionChecklist(t *testing.T) {
 	dir := t.TempDir()
-	os.WriteFile(filepath.Join(dir, "voiceover.mp3"), []byte("x"), 0o644)
+	os.WriteFile(filepath.Join(dir, "voiceover.mp3"), []byte("x"), 0o600)
 	p := &Project{
 		Script:    "text",
 		OutputDir: dir,

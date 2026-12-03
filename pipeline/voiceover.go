@@ -44,7 +44,7 @@ func GenerateVoiceover(text, outputPath string, cfg VoiceConfig) (*VoiceoverResu
 
 	var chunkPaths []string
 	tmpDir := outputPath + "_chunks"
-	os.MkdirAll(tmpDir, 0755)
+	os.MkdirAll(tmpDir, 0o750)
 	defer os.RemoveAll(tmpDir)
 
 	for i, chunk := range chunks {
@@ -61,7 +61,7 @@ func GenerateVoiceover(text, outputPath string, cfg VoiceConfig) (*VoiceoverResu
 		if err != nil {
 			return nil, err
 		}
-		if err := os.WriteFile(outputPath, data, 0644); err != nil {
+		if err := os.WriteFile(outputPath, data, 0o600); err != nil { // #nosec G703 -- outputPath is built by the caller inside the project output folder, never taken from a request
 			return nil, err
 		}
 	} else {
@@ -124,7 +124,7 @@ func generateTTSChunk(text, outputPath string, cfg VoiceConfig) error {
 		return fmt.Errorf("failed to read audio: %w", err)
 	}
 
-	return os.WriteFile(outputPath, audioData, 0644)
+	return os.WriteFile(outputPath, audioData, 0o600)
 }
 
 // splitIntoChunks splits text at sentence boundaries under maxChars
@@ -241,7 +241,7 @@ func mergeAudioChunks(chunkPaths []string, outputPath string) error {
 		abs, _ := filepath.Abs(p)
 		sb.WriteString(fmt.Sprintf("file '%s'\n", abs))
 	}
-	if err := os.WriteFile(concatFile, []byte(sb.String()), 0644); err != nil {
+	if err := os.WriteFile(concatFile, []byte(sb.String()), 0o600); err != nil {
 		return err
 	}
 	defer os.Remove(concatFile)

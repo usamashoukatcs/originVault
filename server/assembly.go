@@ -131,7 +131,7 @@ func handleGenerateVoice(w http.ResponseWriter, r *http.Request) {
 				logf("WARNING: Whisper failed (%s), will use even timing during assembly", shortErr(tsErr))
 			} else {
 				data, _ := json.MarshalIndent(wts, "", "  ")
-				os.WriteFile(tsPath, data, 0644)
+				os.WriteFile(tsPath, data, 0o600)
 				logf("Transcribed %d words.", len(wts))
 			}
 		}
@@ -203,7 +203,7 @@ func handleAssemble(w http.ResponseWriter, r *http.Request) {
 			if tsErr == nil {
 				voiceResult.WordTimestamps = wts
 				data, _ := json.MarshalIndent(wts, "", "  ")
-				os.WriteFile(tsPath, data, 0644)
+				os.WriteFile(tsPath, data, 0o600)
 				logf("Transcribed %d words.", len(wts))
 			} else {
 				logf("WARNING: Whisper failed, using even timing: %s", shortErr(tsErr))
@@ -255,7 +255,7 @@ func handleAssemble(w http.ResponseWriter, r *http.Request) {
 
 		// 6. Copy final video to exports/ folder for easy access without browser download
 		exportsDir := filepath.Join(store.RootDir(), "exports")
-		os.MkdirAll(exportsDir, 0755)
+		os.MkdirAll(exportsDir, 0o750)
 		exportName := sanitize(proj.Title) + ".mp4"
 		exportPath := filepath.Join(exportsDir, exportName)
 		if cpErr := copyFile(videoPath, exportPath); cpErr == nil {
@@ -532,7 +532,7 @@ func loadWordTimestamps(p *Project) ([]pipeline.WordTimestamp, int, error) {
 			return nil, 502, fmt.Errorf("transcription failed: %s", shortErr(err))
 		}
 		data, _ := json.MarshalIndent(words, "", "  ")
-		os.WriteFile(tsPath, data, 0644)
+		os.WriteFile(tsPath, data, 0o600)
 	}
 	if len(words) == 0 {
 		return nil, 400, fmt.Errorf("no words found in voiceover")
@@ -723,7 +723,7 @@ func imageToVideoStatic(imagePath, outputPath string, duration float64) error {
 }
 
 func writeFile(path string, data []byte) error {
-	return os.WriteFile(path, data, 0644)
+	return os.WriteFile(path, data, 0o600)
 }
 
 // buildAutoOverlays creates centered hook-text overlays from cues that have HookText set.

@@ -9,7 +9,7 @@ import (
 func TestIsConvertedImageClip(t *testing.T) {
 	dir := t.TempDir()
 	for _, f := range []string{"clip_04_1.jpg", "clip_04_1.mp4", "clip_02_1.mp4", "clip_07_2.png", "clip_07_2.mp4", "draft_video.mp4"} {
-		os.WriteFile(filepath.Join(dir, f), []byte("x"), 0o644)
+		os.WriteFile(filepath.Join(dir, f), []byte("x"), 0o600)
 	}
 	for name, want := range map[string]bool{
 		"clip_04_1.mp4":   true,  // made from clip_04_1.jpg

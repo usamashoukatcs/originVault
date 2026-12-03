@@ -138,7 +138,7 @@ func GenerateThumbnailHTML(anthropicKey string, tcfg ThumbnailConfig, outputPath
 			BottomBar: "The full story nobody talks about",
 		}
 	}
-	return os.WriteFile(outputPath, []byte(renderThumbnailHTML(tcfg.Topic, tcfg.ImageFile, theme)), 0644)
+	return os.WriteFile(outputPath, []byte(renderThumbnailHTML(tcfg.Topic, tcfg.ImageFile, theme)), 0o600)
 }
 
 // getThumbnailTheme asks Claude for all creative content as JSON.

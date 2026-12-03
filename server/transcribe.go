@@ -16,7 +16,8 @@ func handleTranscribe(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// 30MB max upload
-	if err := r.ParseMultipartForm(30 << 20); err != nil {
+	r.Body = http.MaxBytesReader(w, r.Body, 31<<20)
+	if err := r.ParseMultipartForm(30 << 20); err != nil { // #nosec G120 -- the body is capped by http.MaxBytesReader on the line above
 		jsonErr(w, 400, "file too large (max 30MB)")
 		return
 	}

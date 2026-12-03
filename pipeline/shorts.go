@@ -11,7 +11,7 @@ import (
 // GenerateShort creates a full short video: voiceover + vertical clips + burnt-in subtitles
 func GenerateShort(index int, short ShortVideo, voiceCfg VoiceConfig, footageCfg FootageConfig, outputDir string) (string, error) {
 	shortDir := filepath.Join(outputDir, fmt.Sprintf("short_%d", index+1))
-	os.MkdirAll(shortDir, 0755)
+	os.MkdirAll(shortDir, 0o750)
 
 	fmt.Printf("    Voiceover for short %d...\n", index+1)
 	voicePath := filepath.Join(shortDir, "voiceover.mp3")
@@ -50,7 +50,7 @@ func GenerateShort(index int, short ShortVideo, voiceCfg VoiceConfig, footageCfg
 
 func assembleShort(short ShortVideo, voicePath string, clipPaths []string, outputPath string, duration float64, wordTimestamps []WordTimestamp) error {
 	tmpDir := filepath.Dir(outputPath) + "/tmp"
-	os.MkdirAll(tmpDir, 0755)
+	os.MkdirAll(tmpDir, 0o750)
 	defer os.RemoveAll(tmpDir)
 
 	clipDuration := duration / float64(len(clipPaths))
@@ -102,7 +102,7 @@ func assembleShort(short ShortVideo, voicePath string, clipPaths []string, outpu
 	for _, c := range trimmedClips {
 		sb.WriteString(fmt.Sprintf("file '%s'\n", c))
 	}
-	os.WriteFile(concatFile, []byte(sb.String()), 0644)
+	os.WriteFile(concatFile, []byte(sb.String()), 0o600)
 
 	silentVideo := filepath.Join(tmpDir, "silent.mp4")
 	concatCmd := exec.Command("ffmpeg", "-y",
@@ -253,7 +253,7 @@ func generateASS(script string, duration float64, outputPath string, wordTimesta
 		}
 	}
 
-	return os.WriteFile(outputPath, []byte(ass.String()), 0644)
+	return os.WriteFile(outputPath, []byte(ass.String()), 0o600)
 }
 
 // findHighlightWord picks the most important word index in a chunk.
