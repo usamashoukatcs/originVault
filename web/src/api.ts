@@ -1,4 +1,4 @@
-import type { Project, ProjectSummary, SearchResult, Overlay, Idea, ThumbnailPromptResult, BlogPostResult, Chapter, EngagementPack, TitleVariant, VideoStat } from './types'
+import type { Project, ProjectSummary, SearchResult, Overlay, Idea, ThumbnailPromptResult, BlogPostResult, Chapter, EngagementPack, TitleVariant, VideoStat, MissingClips } from './types'
 
 const BASE = '/api'
 
@@ -65,6 +65,7 @@ export const api = {
     }),
   clearClip: (id: string, idx: number) =>
     req<void>('DELETE', `/projects/${id}/cues/${idx}/select`),
+  missingClips: (id: string) => req<MissingClips[]>('GET', `/projects/${id}/missing-clips`),
   removeClipFromSequence: (id: string, idx: number, clipIdx: number) =>
     req<void>('DELETE', `/projects/${id}/cues/${idx}/clips/${clipIdx}`),
   generateAIImage: (id: string, idx: number, prompt: string, model: string) =>

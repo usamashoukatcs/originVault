@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { api } from '../api'
 import { checkQueries, specificQuery } from '../querycheck'
 import type { DashboardCue, Project, SearchResult } from '../types'
@@ -34,13 +34,14 @@ const AI_MODELS = [
 export default function CuePicker() {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
 
   const [project, setProject] = useState<Project | null>(null)
   const [loading, setLoading] = useState(true)
   const [polling, setPolling] = useState(false)
   const [statusLog, setStatusLog] = useState<string[]>([])
 
-  const [cueIdx, setCueIdx] = useState(0)
+  const [cueIdx, setCueIdx] = useState(() => Math.max(0, (Number(searchParams.get('cue')) || 1) - 1))
   const [source, setSource] = useState<Source>('serp-google')
   const [query, setQuery] = useState('')
 
@@ -98,6 +99,10 @@ export default function CuePicker() {
   }, [id])
 
   useEffect(() => () => { if (pollRef.current) clearInterval(pollRef.current) }, [])
+
+  useEffect(() => {
+    if (project?.cues && cueIdx >= project.cues.length) setCueIdx(0)
+  }, [project?.cues, cueIdx])
 
   // When cue changes: reset search query + clear all caches (new cue = fresh search)
   useEffect(() => {

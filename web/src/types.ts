@@ -18,6 +18,13 @@ export interface VideoStat {
   avg_view_pct?: number  // average percentage viewed
 }
 
+export interface MissingClips {
+  cue: number
+  keyword: string
+  missing: string[]
+  left: number
+}
+
 export interface ProductionStep {
   key: string
   label: string

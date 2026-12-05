@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api'
-import type { BlogPostResult, Chapter, EngagementPack, Overlay, TitleVariant, Project, ThumbnailPromptResult } from '../types'
+import type { BlogPostResult, Chapter, EngagementPack, Overlay, TitleVariant, Project, ThumbnailPromptResult, MissingClips } from '../types'
 import { checkScript } from '../scriptcheck'
 import PerformanceCard from '../components/PerformanceCard'
 import { DESCRIPTION_MAX, TITLE_MAX, formatChapters, hasGuessedTimestamps, sourcesBlock, uploadDescription, uploadTags, withSources } from '../upload'
@@ -73,6 +73,8 @@ export default function Assembly() {
   const [ovBg, setOvBg]               = useState(0.6)
   const [savingOv, setSavingOv]       = useState(false)
 
+  const [missing, setMissing] = useState<MissingClips[]>([])
+
   useEffect(() => {
     if (!id) return
     api.getProject(id)
@@ -89,6 +91,11 @@ export default function Assembly() {
       })
       .catch(() => setLoading(false))
   }, [id])
+
+  useEffect(() => {
+    if (!id) return
+    api.missingClips(id).then(setMissing).catch(() => setMissing([]))
+  }, [id, project?.status])
 
   useEffect(() => {
     logEndRef.current?.scrollIntoView({ behavior: 'smooth' })
@@ -948,6 +955,27 @@ export default function Assembly() {
         {/* Assembly controls */}
         <div className="card p-5 space-y-4">
           <h2 className="text-sm font-semibold text-gray-300 uppercase tracking-wider">Assemble Video</h2>
+
+          {missing.length > 0 && (
+            <div className="bg-amber-950 border border-amber-800 rounded-lg px-4 py-3 text-sm text-amber-200 space-y-2">
+              <p>
+                {missing.length} cue{missing.length === 1 ? ' has' : 's have'} picked clips that are no longer on disk.
+                {missing.some(m => m.left === 0) && ' Cues with nothing left get an automatic clip or a black screen.'}
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                {missing.map(m => (
+                  <button
+                    key={m.cue}
+                    className={`text-xs px-2 py-0.5 rounded ${m.left === 0 ? 'bg-red-900 text-red-200 hover:bg-red-800' : 'bg-amber-900 text-amber-200 hover:bg-amber-800'}`}
+                    title={`${m.keyword ? m.keyword + ' · ' : ''}missing: ${m.missing.join(', ')}`}
+                    onClick={() => navigate(`/projects/${id}/cues?cue=${m.cue + 1}`)}
+                  >
+                    Cue {m.cue + 1} · {m.missing.length} missing{m.left ? `, ${m.left} left` : ''}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
 
           <div className="flex flex-wrap gap-3">
             {/* Generate voice button */}
