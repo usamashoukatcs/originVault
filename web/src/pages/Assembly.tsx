@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api'
-import type { BlogPostResult, Chapter, EngagementPack, Overlay, TitleVariant, Project, ThumbnailPromptResult, MissingClips } from '../types'
+import type { BlogPostResult, Chapter, EngagementPack, Overlay, TitleVariant, Project, ThumbnailPromptResult, MissingClips, CreditsReport } from '../types'
 import { checkScript } from '../scriptcheck'
 import PerformanceCard from '../components/PerformanceCard'
 import { DESCRIPTION_MAX, TITLE_MAX, formatChapters, hasGuessedTimestamps, sourcesBlock, uploadDescription, uploadTags, withSources } from '../upload'
@@ -74,6 +74,8 @@ export default function Assembly() {
   const [savingOv, setSavingOv]       = useState(false)
 
   const [missing, setMissing] = useState<MissingClips[]>([])
+  const [credits, setCredits] = useState<CreditsReport | null>(null)
+  const [includeCredits, setIncludeCredits] = useState(true)
 
   useEffect(() => {
     if (!id) return
@@ -95,6 +97,7 @@ export default function Assembly() {
   useEffect(() => {
     if (!id) return
     api.missingClips(id).then(setMissing).catch(() => setMissing([]))
+    api.credits(id).then(setCredits).catch(() => setCredits(null))
   }, [id, project?.status])
 
   useEffect(() => {
@@ -669,7 +672,8 @@ export default function Assembly() {
         {/* Upload kit — everything to paste into YouTube Studio */}
         {p?.title && p.description && (() => {
           const sources = sourcesBlock(p.research)
-          const description = withSources(uploadDescription(p.description, chapters), includeSources ? sources : '')
+          const creditsText = includeCredits ? credits?.text ?? '' : ''
+          const description = [withSources(uploadDescription(p.description, chapters), includeSources ? sources : ''), creditsText].filter(Boolean).join('\n\n')
           const { tags, dropped } = uploadTags(p.keywords ?? [])
           const warnings: string[] = []
           if (p.title.length > TITLE_MAX) warnings.push(`Title is ${p.title.length} characters; YouTube allows ${TITLE_MAX}.`)
@@ -700,6 +704,12 @@ export default function Assembly() {
                 <label className="flex items-center gap-2 text-xs text-gray-400">
                   <input type="checkbox" checked={includeSources} onChange={e => setIncludeSources(e.target.checked)} />
                   Add a Sources section from the research ({sources.split('\n').length - 1} link{sources.split('\n').length === 2 ? '' : 's'})
+                </label>
+              )}
+              {credits?.text && (
+                <label className="flex items-center gap-2 text-xs text-gray-400">
+                  <input type="checkbox" checked={includeCredits} onChange={e => setIncludeCredits(e.target.checked)} />
+                  Add image credits for stock and Wikimedia pictures ({credits.groups.reduce((n, g) => n + g.urls.length, 0)} link{credits.groups.reduce((n, g) => n + g.urls.length, 0) === 1 ? '' : 's'})
                 </label>
               )}
               <PromptBox
@@ -976,6 +986,33 @@ export default function Assembly() {
               </div>
             </div>
           )}
+
+          {credits && credits.risky.length > 0 && (() => {
+            const agency = credits.risky.filter(r => r.licence === 'agency').length
+            const unknown = credits.risky.length - agency
+            return (
+              <div className="bg-red-950 border border-red-900 rounded-lg px-4 py-3 text-sm text-red-200 space-y-2">
+                <p>
+                  {credits.risky.length} of {credits.total} pictures may not be yours to use
+                  {agency > 0 && <> · <strong>{agency}</strong> from a stock agency (watermarked or paid)</>}
+                  {unknown > 0 && <> · {unknown} from web search with an unknown licence</>}.
+                  {' '}Swap them for stock, Wikimedia or AI images to avoid copyright claims.
+                </p>
+                <div className="flex flex-wrap gap-1.5">
+                  {credits.risky.map((r, i) => (
+                    <button
+                      key={`${r.cue}-${i}`}
+                      className={`text-xs px-2 py-0.5 rounded ${r.licence === 'agency' ? 'bg-red-800 text-red-100 hover:bg-red-700' : 'bg-red-900/60 text-red-200 hover:bg-red-900'}`}
+                      title={r.url || 'no source link saved'}
+                      onClick={() => navigate(`/projects/${id}/cues?cue=${r.cue + 1}`)}
+                    >
+                      Cue {r.cue + 1}{r.host ? ` · ${r.host}` : ''}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )
+          })()}
 
           <div className="flex flex-wrap gap-3">
             {/* Generate voice button */}

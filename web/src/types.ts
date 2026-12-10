@@ -18,6 +18,27 @@ export interface VideoStat {
   avg_view_pct?: number  // average percentage viewed
 }
 
+export interface CreditGroup {
+  source: string
+  label: string
+  urls: string[]
+}
+
+export interface RiskyClip {
+  cue: number
+  host: string
+  url: string
+  licence: 'unknown' | 'agency'
+}
+
+export interface CreditsReport {
+  total: number
+  counts: Record<string, number>
+  groups: CreditGroup[]
+  risky: RiskyClip[]
+  text: string
+}
+
 export interface MissingClips {
   cue: number
   keyword: string
