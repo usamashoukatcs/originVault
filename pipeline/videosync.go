@@ -77,3 +77,14 @@ func fitClipDuration(path string, want float64) (float64, error) {
 	}
 	return got, os.Rename(tmp, path)
 }
+
+func CueDurations(words []WordTimestamp, cues []ClipCue, total float64) []float64 {
+	if len(cues) == 0 || total <= 0 {
+		return nil
+	}
+	return frameAlignDurations(computeClipDurations(&VoiceoverResult{WordTimestamps: words}, cues, len(cues), total), videoFPS)
+}
+
+func MediaDuration(path string) (float64, error) {
+	return videoDuration(path)
+}

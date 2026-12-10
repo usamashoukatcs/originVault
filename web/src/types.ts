@@ -18,6 +18,21 @@ export interface VideoStat {
   avg_view_pct?: number  // average percentage viewed
 }
 
+export interface CuePace {
+  cue: number
+  seconds: number
+  pictures: number
+  per_picture: number
+  slow: boolean
+}
+
+export interface PacingReport {
+  available: boolean
+  total: number
+  cues: CuePace[]
+  slow: number
+}
+
 export interface CreditGroup {
   source: string
   label: string

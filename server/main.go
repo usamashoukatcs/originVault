@@ -150,6 +150,7 @@ func main() {
 	mux.HandleFunc("DELETE /api/projects/{id}/cues/{idx}/clips/{clipIdx}", handleRemoveClipFromSequence)
 	mux.HandleFunc("GET /api/projects/{id}/missing-clips", handleMissingClips)
 	mux.HandleFunc("GET /api/projects/{id}/credits", handleCredits)
+	mux.HandleFunc("GET /api/projects/{id}/pacing", handlePacing)
 	mux.HandleFunc("POST /api/projects/{id}/cues/{idx}/ai-generate", handleGenerateAIImage)
 
 	// ── Overlays ──────────────────────────────────────────────────────────────

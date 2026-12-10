@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api'
-import type { BlogPostResult, Chapter, EngagementPack, Overlay, TitleVariant, Project, ThumbnailPromptResult, MissingClips, CreditsReport } from '../types'
+import type { BlogPostResult, Chapter, EngagementPack, Overlay, TitleVariant, Project, ThumbnailPromptResult, MissingClips, CreditsReport, PacingReport } from '../types'
 import { checkScript } from '../scriptcheck'
 import PerformanceCard from '../components/PerformanceCard'
 import { DESCRIPTION_MAX, TITLE_MAX, formatChapters, hasGuessedTimestamps, sourcesBlock, uploadDescription, uploadTags, withSources } from '../upload'
@@ -76,6 +76,7 @@ export default function Assembly() {
   const [missing, setMissing] = useState<MissingClips[]>([])
   const [credits, setCredits] = useState<CreditsReport | null>(null)
   const [includeCredits, setIncludeCredits] = useState(true)
+  const [pacing, setPacing] = useState<PacingReport | null>(null)
 
   useEffect(() => {
     if (!id) return
@@ -98,6 +99,7 @@ export default function Assembly() {
     if (!id) return
     api.missingClips(id).then(setMissing).catch(() => setMissing([]))
     api.credits(id).then(setCredits).catch(() => setCredits(null))
+    api.pacing(id).then(setPacing).catch(() => setPacing(null))
   }, [id, project?.status])
 
   useEffect(() => {
@@ -1083,6 +1085,13 @@ export default function Assembly() {
         <div className="card overflow-hidden">
           <div className="px-5 py-3 border-b border-gray-800">
             <h2 className="text-sm font-semibold text-gray-300 uppercase tracking-wider">Cue Overview</h2>
+            {pacing?.available && (
+              <p className={`text-xs mt-1 ${pacing.slow ? 'text-amber-300' : 'text-gray-500'}`}>
+                {pacing.slow
+                  ? `${pacing.slow} cue${pacing.slow === 1 ? ' holds' : 's hold'} a picture for more than 12 seconds. Add up to 3 pictures to those cues to keep the video moving.`
+                  : `Every picture changes within 12 seconds across the ${Math.round(pacing.total)}s voiceover.`}
+              </p>
+            )}
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
@@ -1092,6 +1101,7 @@ export default function Assembly() {
                   <th className="px-4 py-2">Keyword</th>
                   <th className="px-4 py-2">Type</th>
                   <th className="px-4 py-2">Selected</th>
+                  {pacing?.available && <th className="px-4 py-2 text-right">On screen</th>}
                 </tr>
               </thead>
               <tbody>
@@ -1099,7 +1109,7 @@ export default function Assembly() {
                   <tr
                     key={i}
                     className="border-b border-gray-800/50 hover:bg-gray-800/30 cursor-pointer"
-                    onClick={() => navigate(`/projects/${id}/cues`)}
+                    onClick={() => navigate(`/projects/${id}/cues?cue=${i + 1}`)}
                   >
                     <td className="px-4 py-2 text-gray-500">{i+1}</td>
                     <td className="px-4 py-2 text-gray-300 max-w-xs truncate">{c.keyword}</td>
@@ -1111,6 +1121,18 @@ export default function Assembly() {
                         <span className="text-gray-600">auto-download</span>
                       )}
                     </td>
+                    {pacing?.available && (() => {
+                      const pace = pacing.cues[i]
+                      if (!pace) return <td className="px-4 py-2" />
+                      return (
+                        <td
+                          className={`px-4 py-2 text-right whitespace-nowrap ${pace.slow ? 'text-amber-300 font-semibold' : 'text-gray-400'}`}
+                          title={`${pace.pictures} picture${pace.pictures === 1 ? '' : 's'}, ${pace.per_picture}s each`}
+                        >
+                          {pace.seconds}s{pace.pictures > 1 ? ` · ${pace.per_picture}s each` : ''}{pace.slow ? ' ⚠' : ''}
+                        </td>
+                      )
+                    })()}
                   </tr>
                 ))}
               </tbody>
