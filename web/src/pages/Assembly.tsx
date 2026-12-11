@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api'
-import type { BlogPostResult, Chapter, EngagementPack, Overlay, TitleVariant, Project, ThumbnailPromptResult, MissingClips, CreditsReport, PacingReport } from '../types'
+import type { BlogPostResult, Chapter, EngagementPack, Overlay, TitleVariant, Project, ThumbnailPromptResult, MissingClips, CreditsReport, PacingReport, LoudnessReport } from '../types'
 import { checkScript } from '../scriptcheck'
 import PerformanceCard from '../components/PerformanceCard'
 import { DESCRIPTION_MAX, TITLE_MAX, formatChapters, hasGuessedTimestamps, sourcesBlock, uploadDescription, uploadTags, withSources } from '../upload'
@@ -77,6 +77,10 @@ export default function Assembly() {
   const [credits, setCredits] = useState<CreditsReport | null>(null)
   const [includeCredits, setIncludeCredits] = useState(true)
   const [pacing, setPacing] = useState<PacingReport | null>(null)
+  const [loudness, setLoudness] = useState<LoudnessReport | null>(null)
+  const [fixingLoudness, setFixingLoudness] = useState(false)
+  const [loudnessError, setLoudnessError] = useState('')
+  const [videoVersion, setVideoVersion] = useState(0)
 
   useEffect(() => {
     if (!id) return
@@ -101,6 +105,26 @@ export default function Assembly() {
     api.credits(id).then(setCredits).catch(() => setCredits(null))
     api.pacing(id).then(setPacing).catch(() => setPacing(null))
   }, [id, project?.status])
+
+  useEffect(() => {
+    if (!id || project?.status !== 'done') return
+    setLoudness(null)
+    api.loudness(id).then(setLoudness).catch(() => setLoudness(null))
+  }, [id, project?.status])
+
+  async function handleFixLoudness() {
+    if (!id) return
+    setFixingLoudness(true)
+    setLoudnessError('')
+    try {
+      setLoudness(await api.fixLoudness(id))
+      setVideoVersion(v => v + 1)
+    } catch (e) {
+      setLoudnessError(e instanceof Error ? e.message : String(e))
+    } finally {
+      setFixingLoudness(false)
+    }
+  }
 
   useEffect(() => {
     logEndRef.current?.scrollIntoView({ behavior: 'smooth' })
@@ -352,7 +376,7 @@ export default function Assembly() {
           </p>
         </div>
         {p?.status === 'done' && (
-          <a href={api.downloadURL(id!)} download className="btn-primary">
+          <a href={api.downloadURL(id!) + (videoVersion ? `?v=${videoVersion}` : '')} download className="btn-primary">
             Download Video
           </a>
         )}
@@ -1054,12 +1078,18 @@ export default function Assembly() {
                   </a>
                 </div>
               </div>
+              <LoudnessBar
+                report={loudness}
+                fixing={fixingLoudness}
+                error={loudnessError}
+                onFix={handleFixLoudness}
+              />
               <video
-                key={id}
+                key={`${id}-${videoVersion}`}
                 className="w-full rounded-lg border border-gray-700"
                 controls
                 preload="metadata"
-                src={api.streamURL(id!)}
+                src={api.streamURL(id!) + (videoVersion ? `?v=${videoVersion}` : '')}
               />
             </div>
           )}
@@ -1175,6 +1205,42 @@ function PromptBox({
       >
         {text}
       </div>
+    </div>
+  )
+}
+
+function LoudnessBar({ report, fixing, error, onFix }: {
+  report: LoudnessReport | null
+  fixing: boolean
+  error: string
+  onFix: () => void
+}) {
+  if (!report) {
+    return <p className="text-xs text-gray-500">Measuring audio loudness…</p>
+  }
+  if (!report.available) {
+    return report.error ? <p className="text-xs text-red-400">Could not measure loudness: {report.error}</p> : null
+  }
+  const lufs = report.integrated.toFixed(1)
+  const gap = Math.abs(report.integrated - report.target).toFixed(1)
+  const ok = report.verdict === 'ok'
+  const message = {
+    ok: `Audio is at ${lufs} LUFS, peaks ${report.true_peak.toFixed(1)} dBTP. That matches YouTube's ${report.target} LUFS playback level.`,
+    quiet: `Audio is too quiet: ${lufs} LUFS. YouTube plays at ${report.target} LUFS and never turns quiet videos up, so this will sound about ${gap} dB quieter than other videos.`,
+    loud: `Audio is loud: ${lufs} LUFS. YouTube will turn it down by about ${gap} dB, and the loudest parts may distort.`,
+    peaks: `Audio peaks reach ${report.true_peak.toFixed(1)} dBTP, so loud parts may crackle after YouTube re-encodes the video.`,
+  }[report.verdict]
+  return (
+    <div className={`rounded-lg px-4 py-3 flex items-center justify-between gap-4 border ${ok ? 'bg-gray-900 border-gray-800' : 'bg-amber-950 border-amber-800'}`}>
+      <div>
+        <p className={`text-sm ${ok ? 'text-gray-300' : 'text-amber-200'}`}>{message}</p>
+        {error && <p className="text-xs text-red-400 mt-1">{error}</p>}
+      </div>
+      {!ok && (
+        <button className="btn-primary text-sm whitespace-nowrap" disabled={fixing} onClick={onFix}>
+          {fixing ? 'Levelling… (about a minute)' : `Level audio to ${report.target} LUFS`}
+        </button>
+      )}
     </div>
   )
 }

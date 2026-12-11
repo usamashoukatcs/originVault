@@ -33,6 +33,16 @@ export interface PacingReport {
   slow: number
 }
 
+export interface LoudnessReport {
+  available: boolean
+  integrated: number
+  true_peak: number
+  range: number
+  target: number
+  verdict: 'ok' | 'quiet' | 'loud' | 'peaks'
+  error?: string
+}
+
 export interface CreditGroup {
   source: string
   label: string

@@ -260,6 +260,16 @@ func handleAssemble(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 
+		logf("Levelling audio to %.0f LUFS for YouTube...", pipeline.LoudnessTarget)
+		if l, lErr := pipeline.NormalizeLoudness(videoPath); lErr != nil {
+			logf("WARNING: audio levelling failed (%s) — video keeps its original volume", shortErr(lErr))
+		} else {
+			logf("Audio at %.1f LUFS, peaks at %.1f dBTP.", l.Integrated, l.TruePeak)
+			if cErr := saveLoudness(proj, videoPath, l); cErr != nil {
+				logf("WARNING: cannot save loudness reading: %v", cErr)
+			}
+		}
+
 		// 6. Copy final video to exports/ folder for easy access without browser download
 		exportsDir := filepath.Join(store.RootDir(), "exports")
 		if err := os.MkdirAll(exportsDir, 0o750); err != nil {
