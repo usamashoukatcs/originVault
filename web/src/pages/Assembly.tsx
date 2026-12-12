@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api'
-import type { BlogPostResult, Chapter, EngagementPack, Overlay, TitleVariant, Project, ThumbnailPromptResult, MissingClips, CreditsReport, PacingReport, LoudnessReport } from '../types'
+import type { BlogPostResult, Chapter, EngagementPack, Overlay, TitleVariant, Project, ThumbnailPromptResult, MissingClips, CreditsReport, PacingReport, LoudnessReport, ScreenReport } from '../types'
 import { checkScript } from '../scriptcheck'
 import PerformanceCard from '../components/PerformanceCard'
 import { DESCRIPTION_MAX, TITLE_MAX, formatChapters, hasGuessedTimestamps, sourcesBlock, uploadDescription, uploadTags, withSources } from '../upload'
@@ -81,6 +81,7 @@ export default function Assembly() {
   const [fixingLoudness, setFixingLoudness] = useState(false)
   const [loudnessError, setLoudnessError] = useState('')
   const [videoVersion, setVideoVersion] = useState(0)
+  const [screen, setScreen] = useState<ScreenReport | null>(null)
 
   useEffect(() => {
     if (!id) return
@@ -111,6 +112,12 @@ export default function Assembly() {
     setLoudness(null)
     api.loudness(id).then(setLoudness).catch(() => setLoudness(null))
   }, [id, project?.status])
+
+  useEffect(() => {
+    if (!id || project?.status !== 'done') return
+    setScreen(null)
+    api.screenCheck(id).then(setScreen).catch(() => setScreen(null))
+  }, [id, project?.status, videoVersion])
 
   async function handleFixLoudness() {
     if (!id) return
@@ -1084,6 +1091,7 @@ export default function Assembly() {
                 error={loudnessError}
                 onFix={handleFixLoudness}
               />
+              <ScreenCheckBar report={screen} onCue={cue => navigate(`/projects/${id}/cues?cue=${cue + 1}`)} />
               <video
                 key={`${id}-${videoVersion}`}
                 className="w-full rounded-lg border border-gray-700"
@@ -1241,6 +1249,51 @@ function LoudnessBar({ report, fixing, error, onFix }: {
           {fixing ? 'Levelling… (about a minute)' : `Level audio to ${report.target} LUFS`}
         </button>
       )}
+    </div>
+  )
+}
+
+function clock(t: number) {
+  const s = Math.floor(t)
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
+}
+
+function ScreenCheckBar({ report, onCue }: { report: ScreenReport | null; onCue: (cue: number) => void }) {
+  if (!report) {
+    return <p className="text-xs text-gray-500">Scanning the video for black screens and dead air…</p>
+  }
+  if (!report.available) {
+    return report.error ? <p className="text-xs text-red-400">Could not scan the video: {report.error}</p> : null
+  }
+  const issues = [
+    ...report.black.map(i => ({ ...i, kind: 'Black screen' })),
+    ...report.silence.map(i => ({ ...i, kind: 'Dead air' })),
+  ].sort((a, b) => a.start - b.start)
+  if (!issues.length) {
+    return <p className="text-xs text-gray-500">No black screens or silent gaps found in the video.</p>
+  }
+  const parts = [
+    report.black.length && `${report.black.length} black screen${report.black.length === 1 ? '' : 's'}`,
+    report.silence.length && `${report.silence.length} silent gap${report.silence.length === 1 ? '' : 's'} of 2.5s or more`,
+  ].filter(Boolean).join(' and ')
+  return (
+    <div className="rounded-lg px-4 py-3 border bg-red-950 border-red-800">
+      <p className="text-sm text-red-200">
+        Found {parts}. Viewers often click away at these points. Re-pick the cue and assemble again.
+      </p>
+      <div className="flex flex-wrap gap-2 mt-2">
+        {issues.map(i => (
+          <button
+            key={`${i.kind}-${i.start}`}
+            className="text-xs px-2 py-1 rounded bg-red-900 text-red-100 hover:bg-red-800 disabled:cursor-default"
+            disabled={i.cue < 0}
+            onClick={() => onCue(i.cue)}
+            title={i.cue < 0 ? undefined : `Open cue ${i.cue + 1} in the picker`}
+          >
+            {i.kind} {clock(i.start)}–{clock(i.end)} ({(i.end - i.start).toFixed(1)}s){i.cue >= 0 ? ` · Cue ${i.cue + 1}` : ''}
+          </button>
+        ))}
+      </div>
     </div>
   )
 }

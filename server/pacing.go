@@ -63,25 +63,32 @@ func cuePacing(p *Project, words []pipeline.WordTimestamp, total float64) Pacing
 	return rep
 }
 
+func voiceTiming(p *Project) ([]pipeline.WordTimestamp, float64, bool) {
+	data, err := os.ReadFile(filepath.Join(p.OutputDir, "voiceover_timestamps.json"))
+	if err != nil {
+		return nil, 0, false
+	}
+	var words []pipeline.WordTimestamp
+	if err := json.Unmarshal(data, &words); err != nil || len(words) == 0 {
+		return nil, 0, false
+	}
+	total, err := pipeline.MediaDuration(filepath.Join(p.OutputDir, "voiceover.mp3"))
+	if err != nil || total <= 0 {
+		total = words[len(words)-1].End
+	}
+	return words, total, true
+}
+
 func handlePacing(w http.ResponseWriter, r *http.Request) {
 	p, err := store.GetProject(r.PathValue("id"))
 	if err != nil {
 		jsonErr(w, http.StatusNotFound, err.Error())
 		return
 	}
-	data, err := os.ReadFile(filepath.Join(p.OutputDir, "voiceover_timestamps.json"))
-	if err != nil {
+	words, total, ok := voiceTiming(p)
+	if !ok {
 		jsonOK(w, PacingReport{Cues: []CuePace{}})
 		return
-	}
-	var words []pipeline.WordTimestamp
-	if err := json.Unmarshal(data, &words); err != nil || len(words) == 0 {
-		jsonOK(w, PacingReport{Cues: []CuePace{}})
-		return
-	}
-	total, err := pipeline.MediaDuration(filepath.Join(p.OutputDir, "voiceover.mp3"))
-	if err != nil || total <= 0 {
-		total = words[len(words)-1].End
 	}
 	jsonOK(w, cuePacing(p, words, total))
 }

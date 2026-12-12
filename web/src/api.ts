@@ -1,4 +1,4 @@
-import type { Project, ProjectSummary, SearchResult, Overlay, Idea, ThumbnailPromptResult, BlogPostResult, Chapter, EngagementPack, TitleVariant, VideoStat, MissingClips, CreditsReport, PacingReport, LoudnessReport } from './types'
+import type { Project, ProjectSummary, SearchResult, Overlay, Idea, ThumbnailPromptResult, BlogPostResult, Chapter, EngagementPack, TitleVariant, VideoStat, MissingClips, CreditsReport, PacingReport, LoudnessReport, ScreenReport } from './types'
 
 const BASE = '/api'
 
@@ -66,6 +66,7 @@ export const api = {
   clearClip: (id: string, idx: number) =>
     req<void>('DELETE', `/projects/${id}/cues/${idx}/select`),
   pacing: (id: string) => req<PacingReport>('GET', `/projects/${id}/pacing`),
+  screenCheck: (id: string) => req<ScreenReport>('GET', `/projects/${id}/screen-check`),
   loudness: (id: string) => req<LoudnessReport>('GET', `/projects/${id}/loudness`),
   fixLoudness: (id: string) => req<LoudnessReport>('POST', `/projects/${id}/loudness/fix`),
   credits: (id: string) => req<CreditsReport>('GET', `/projects/${id}/credits`),

@@ -43,6 +43,19 @@ export interface LoudnessReport {
   error?: string
 }
 
+export interface ScreenIssue {
+  start: number
+  end: number
+  cue: number
+}
+
+export interface ScreenReport {
+  available: boolean
+  black: ScreenIssue[]
+  silence: ScreenIssue[]
+  error?: string
+}
+
 export interface CreditGroup {
   source: string
   label: string
