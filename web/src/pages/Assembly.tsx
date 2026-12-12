@@ -720,12 +720,23 @@ export default function Assembly() {
                   <h2 className="text-sm font-semibold text-gray-300 uppercase tracking-wider">Upload Kit</h2>
                   <p className="text-xs text-gray-500 mt-0.5">Title, description and tags ready to paste into YouTube Studio</p>
                 </div>
-                <button
-                  className="btn-secondary text-sm"
-                  onClick={() => copyText(`${p.title}\n\n${description}\n\nTags: ${tags.join(', ')}`, 'kit-all')}
-                >
-                  {copied === 'kit-all' ? '✓ Copied' : 'Copy All'}
-                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    className="btn-secondary text-sm"
+                    onClick={() => copyText(`${p.title}\n\n${description}\n\nTags: ${tags.join(', ')}`, 'kit-all')}
+                  >
+                    {copied === 'kit-all' ? '✓ Copied' : 'Copy All'}
+                  </button>
+                  {p.status === 'done' && (
+                    <button
+                      className="btn-primary text-sm"
+                      title="Video, captions, thumbnail, title, description, tags and a step-by-step README in one .zip"
+                      onClick={() => downloadUploadPackage(p.id, { title: p.title, description, tags, warnings })}
+                    >
+                      Download package (.zip)
+                    </button>
+                  )}
+                </div>
               </div>
               {warnings.length > 0 && (
                 <ul className="bg-amber-950 border border-amber-800 rounded-lg px-4 py-3 text-amber-300 text-xs space-y-1 list-disc list-inside">
@@ -1296,4 +1307,18 @@ function ScreenCheckBar({ report, onCue }: { report: ScreenReport | null; onCue:
       </div>
     </div>
   )
+}
+
+function downloadUploadPackage(id: string, kit: { title: string; description: string; tags: string[]; warnings: string[] }) {
+  const form = document.createElement('form')
+  form.method = 'POST'
+  form.action = api.uploadPackageURL(id)
+  const input = document.createElement('input')
+  input.type = 'hidden'
+  input.name = 'kit'
+  input.value = JSON.stringify(kit)
+  form.appendChild(input)
+  document.body.appendChild(form)
+  form.submit()
+  form.remove()
 }
