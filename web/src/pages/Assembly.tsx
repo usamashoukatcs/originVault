@@ -4,6 +4,7 @@ import { api } from '../api'
 import type { BlogPostResult, Chapter, EngagementPack, Overlay, TitleVariant, Project, ThumbnailPromptResult, MissingClips, CreditsReport, PacingReport, LoudnessReport, ScreenReport } from '../types'
 import { checkScript } from '../scriptcheck'
 import PerformanceCard from '../components/PerformanceCard'
+import ShortCutter from '../components/ShortCutter'
 import { DESCRIPTION_MAX, TITLE_MAX, formatChapters, hasGuessedTimestamps, sourcesBlock, uploadDescription, uploadTags, withSources } from '../upload'
 
 export default function Assembly() {
@@ -82,6 +83,7 @@ export default function Assembly() {
   const [loudnessError, setLoudnessError] = useState('')
   const [videoVersion, setVideoVersion] = useState(0)
   const [screen, setScreen] = useState<ScreenReport | null>(null)
+  const playerRef = useRef<HTMLVideoElement>(null)
 
   useEffect(() => {
     if (!id) return
@@ -1105,11 +1107,13 @@ export default function Assembly() {
               <ScreenCheckBar report={screen} onCue={cue => navigate(`/projects/${id}/cues?cue=${cue + 1}`)} />
               <video
                 key={`${id}-${videoVersion}`}
+                ref={playerRef}
                 className="w-full rounded-lg border border-gray-700"
                 controls
                 preload="metadata"
                 src={api.streamURL(id!) + (videoVersion ? `?v=${videoVersion}` : '')}
               />
+              <ShortCutter projectId={id!} playerRef={playerRef} chapters={chapters} version={videoVersion} />
             </div>
           )}
 

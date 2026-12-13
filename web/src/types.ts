@@ -49,6 +49,16 @@ export interface ScreenIssue {
   cue: number
 }
 
+export interface ShortClip {
+  file: string
+  start: number
+  end: number
+  headline?: string
+  captions: boolean
+  size: number
+  created: string
+}
+
 export interface ScreenReport {
   available: boolean
   black: ScreenIssue[]

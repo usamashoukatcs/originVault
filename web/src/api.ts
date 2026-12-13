@@ -1,4 +1,4 @@
-import type { Project, ProjectSummary, SearchResult, Overlay, Idea, ThumbnailPromptResult, BlogPostResult, Chapter, EngagementPack, TitleVariant, VideoStat, MissingClips, CreditsReport, PacingReport, LoudnessReport, ScreenReport } from './types'
+import type { Project, ProjectSummary, SearchResult, Overlay, Idea, ThumbnailPromptResult, BlogPostResult, Chapter, EngagementPack, TitleVariant, VideoStat, MissingClips, CreditsReport, PacingReport, LoudnessReport, ScreenReport, ShortClip } from './types'
 
 const BASE = '/api'
 
@@ -70,6 +70,11 @@ export const api = {
   screenCheck: (id: string) => req<ScreenReport>('GET', `/projects/${id}/screen-check`),
   loudness: (id: string) => req<LoudnessReport>('GET', `/projects/${id}/loudness`),
   fixLoudness: (id: string) => req<LoudnessReport>('POST', `/projects/${id}/loudness/fix`),
+  listClips: (id: string) => req<ShortClip[]>('GET', `/projects/${id}/clips`),
+  createClip: (id: string, body: { start: number; end: number; headline: string }) =>
+    req<ShortClip>('POST', `/projects/${id}/clips`, body),
+  deleteClip: (id: string, file: string) => req<ShortClip[]>('DELETE', `/projects/${id}/clips/${encodeURIComponent(file)}`),
+  clipURL: (id: string, file: string) => `${BASE}/projects/${id}/clips/${encodeURIComponent(file)}`,
   credits: (id: string) => req<CreditsReport>('GET', `/projects/${id}/credits`),
   missingClips: (id: string) => req<MissingClips[]>('GET', `/projects/${id}/missing-clips`),
   removeClipFromSequence: (id: string, idx: number, clipIdx: number) =>
