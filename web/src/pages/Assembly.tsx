@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api'
-import type { BlogPostResult, Chapter, EngagementPack, Overlay, TitleVariant, Project, ThumbnailPromptResult, MissingClips, CreditsReport, PacingReport, LoudnessReport, ScreenReport } from '../types'
+import type { BlogPostResult, Chapter, EngagementPack, Overlay, TitleVariant, Project, ThumbnailPromptResult, MissingClips, CreditsReport, PacingReport, LoudnessReport, ScreenReport, PictureReport, PictureUse } from '../types'
 import { checkScript } from '../scriptcheck'
 import PerformanceCard from '../components/PerformanceCard'
 import ShortCutter from '../components/ShortCutter'
@@ -75,6 +75,7 @@ export default function Assembly() {
   const [savingOv, setSavingOv]       = useState(false)
 
   const [missing, setMissing] = useState<MissingClips[]>([])
+  const [pictures, setPictures] = useState<PictureReport | null>(null)
   const [credits, setCredits] = useState<CreditsReport | null>(null)
   const [includeCredits, setIncludeCredits] = useState(true)
   const [pacing, setPacing] = useState<PacingReport | null>(null)
@@ -105,6 +106,7 @@ export default function Assembly() {
   useEffect(() => {
     if (!id) return
     api.missingClips(id).then(setMissing).catch(() => setMissing([]))
+    api.pictureCheck(id).then(setPictures).catch(() => setPictures(null))
     api.credits(id).then(setCredits).catch(() => setCredits(null))
     api.pacing(id).then(setPacing).catch(() => setPacing(null))
   }, [id, project?.status])
@@ -1033,6 +1035,8 @@ export default function Assembly() {
             </div>
           )}
 
+          <PictureCheckBar report={pictures} onCue={cue => navigate(`/projects/${id}/cues?cue=${cue + 1}`)} />
+
           {credits && credits.risky.length > 0 && (() => {
             const agency = credits.risky.filter(r => r.licence === 'agency').length
             const unknown = credits.risky.length - agency
@@ -1263,6 +1267,53 @@ function LoudnessBar({ report, fixing, error, onFix }: {
         <button className="btn-primary text-sm whitespace-nowrap" disabled={fixing} onClick={onFix}>
           {fixing ? 'Levelling… (about a minute)' : `Level audio to ${report.target} LUFS`}
         </button>
+      )}
+    </div>
+  )
+}
+
+function PictureCheckBar({ report, onCue }: { report: PictureReport | null; onCue: (cue: number) => void }) {
+  if (!report || (!report.broken.length && !report.duplicates.length)) return null
+  const groupLabel = (g: PictureUse[]) => {
+    const cues = [...new Set(g.map(u => u.cue + 1))]
+    return cues.length === 1 ? `Cue ${cues[0]} ×${g.length}` : `Cues ${cues.join(', ')}`
+  }
+  return (
+    <div className="bg-amber-950 border border-amber-800 rounded-lg px-4 py-3 text-sm text-amber-200 space-y-2" data-testid="picture-check">
+      {report.broken.length > 0 && (
+        <>
+          <p className="text-red-300">
+            {report.broken.length === 1
+              ? '1 picked file is not a picture (usually a blocked download saved as a web page). It shows as a black screen in the video. Pick another picture for this cue.'
+              : `${report.broken.length} picked files are not pictures (usually blocked downloads saved as web pages). They show as black screens in the video. Pick other pictures for these cues.`}
+          </p>
+          <div className="flex flex-wrap gap-1.5">
+            {report.broken.map(b => (
+              <button key={`${b.cue}-${b.file}`} className="text-xs px-2 py-0.5 rounded bg-red-900 text-red-200 hover:bg-red-800" title={b.file} onClick={() => onCue(b.cue)}>
+                Cue {b.cue + 1} · {b.file}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+      {report.duplicates.length > 0 && (
+        <>
+          <p>
+            The same picture is used more than once in {report.duplicates.length} place{report.duplicates.length === 1 ? '' : 's'}, even where it came from different links. Repeats make the video feel padded. Swap one copy for a new picture.
+          </p>
+          <div className="flex flex-wrap gap-1.5">
+            {report.duplicates.map(g => (
+              <button
+                key={g.map(u => `${u.cue}-${u.file}`).join('|')}
+                className="text-xs px-2 py-0.5 rounded bg-amber-900 text-amber-200 hover:bg-amber-800"
+                title={g.map(u => `Cue ${u.cue + 1}: ${u.file}`).join('\n')}
+                onClick={() => onCue(g[g.length - 1].cue)}
+              >
+                {groupLabel(g)}
+              </button>
+            ))}
+          </div>
+        </>
       )}
     </div>
   )

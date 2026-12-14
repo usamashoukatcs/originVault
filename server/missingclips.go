@@ -15,15 +15,8 @@ type MissingClips struct {
 func missingClips(p *Project) []MissingClips {
 	out := []MissingClips{}
 	for i, c := range p.Cues {
-		paths := make([]string, 0, len(c.SelectedClips))
-		for _, s := range c.SelectedClips {
-			paths = append(paths, s.ClipPath)
-		}
-		if len(paths) == 0 && c.SelectedClipPath != "" {
-			paths = append(paths, c.SelectedClipPath)
-		}
 		m := MissingClips{Cue: i, Keyword: c.Keyword}
-		for _, path := range paths {
+		for _, path := range cueClipPaths(c) {
 			if fileExists(path) {
 				m.Left++
 			} else {
@@ -44,4 +37,15 @@ func handleMissingClips(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	jsonOK(w, missingClips(p))
+}
+
+func cueClipPaths(c DashboardCue) []string {
+	paths := make([]string, 0, len(c.SelectedClips))
+	for _, s := range c.SelectedClips {
+		paths = append(paths, s.ClipPath)
+	}
+	if len(paths) == 0 && c.SelectedClipPath != "" {
+		paths = append(paths, c.SelectedClipPath)
+	}
+	return paths
 }

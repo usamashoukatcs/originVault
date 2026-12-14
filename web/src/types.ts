@@ -49,6 +49,17 @@ export interface ScreenIssue {
   cue: number
 }
 
+export interface PictureUse {
+  cue: number
+  file: string
+}
+
+export interface PictureReport {
+  checked: number
+  duplicates: PictureUse[][]
+  broken: PictureUse[]
+}
+
 export interface ShortClip {
   file: string
   start: number
