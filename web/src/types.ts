@@ -49,6 +49,21 @@ export interface ScreenIssue {
   cue: number
 }
 
+export interface LinkResult {
+  url: string
+  status: 'ok' | 'broken' | 'unsure'
+  code?: number
+  final_url?: string
+  detail?: string
+}
+
+export interface LinkReport {
+  links: LinkResult[]
+  broken: number
+  unsure: number
+  skipped: number
+}
+
 export interface PictureUse {
   cue: number
   file: string

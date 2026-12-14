@@ -5,6 +5,7 @@ import type { BlogPostResult, Chapter, EngagementPack, Overlay, TitleVariant, Pr
 import { checkScript } from '../scriptcheck'
 import PerformanceCard from '../components/PerformanceCard'
 import ShortCutter from '../components/ShortCutter'
+import LinkCheck from '../components/LinkCheck'
 import { DESCRIPTION_MAX, TITLE_MAX, formatChapters, hasGuessedTimestamps, sourcesBlock, uploadDescription, uploadTags, withSources } from '../upload'
 
 export default function Assembly() {
@@ -768,6 +769,7 @@ export default function Assembly() {
                 copied={copied}
                 onCopy={copyText}
               />
+              <LinkCheck projectId={id!} text={description} />
               {tags.length > 0 && (
                 <PromptBox
                   label="Tags"
