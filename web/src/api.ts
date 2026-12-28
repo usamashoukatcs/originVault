@@ -38,6 +38,7 @@ export const api = {
     req<{ status: string }>('POST', `/projects/${id}/assemble`),
   downloadURL: (id: string) => `${BASE}/projects/${id}/download`,
   streamURL:   (id: string) => `${BASE}/projects/${id}/stream`,
+  thumbnailImageURL: (id: string) => `${BASE}/projects/${id}/thumbnail-image`,
   uploadPackageURL: (id: string) => `${BASE}/projects/${id}/upload-package`,
   captionsURL: (id: string) => `${BASE}/projects/${id}/captions`,
   generateChapters: (id: string) =>

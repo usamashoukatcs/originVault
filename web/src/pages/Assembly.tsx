@@ -6,6 +6,7 @@ import { checkScript } from '../scriptcheck'
 import PerformanceCard from '../components/PerformanceCard'
 import ShortCutter from '../components/ShortCutter'
 import LinkCheck from '../components/LinkCheck'
+import FeedPreview from '../components/FeedPreview'
 import { DESCRIPTION_MAX, TITLE_MAX, formatChapters, hasGuessedTimestamps, sourcesBlock, uploadDescription, uploadTags, withSources } from '../upload'
 
 export default function Assembly() {
@@ -38,6 +39,7 @@ export default function Assembly() {
 
   // Title variants state
   const [titleVariants, setTitleVariants] = useState<TitleVariant[]>([])
+  const [videoDuration, setVideoDuration] = useState(0)
   const [generatingTitles, setGeneratingTitles] = useState(false)
   const [titlesError, setTitlesError] = useState('')
   const [abPicks, setAbPicks] = useState<string[]>([])
@@ -784,6 +786,16 @@ export default function Assembly() {
           )
         })()}
 
+        {/* Feed preview — thumbnail and title at YouTube's sizes */}
+        {p?.title && (
+          <FeedPreview
+            projectId={id!}
+            title={p.title}
+            variants={titleVariants.map(v => v.title)}
+            duration={videoDuration || undefined}
+          />
+        )}
+
         {/* Performance — YouTube Studio numbers after publishing */}
         {p?.status === 'done' && <PerformanceCard project={p} onChange={setProject} />}
 
@@ -1118,6 +1130,7 @@ export default function Assembly() {
                 controls
                 preload="metadata"
                 src={api.streamURL(id!) + (videoVersion ? `?v=${videoVersion}` : '')}
+                onLoadedMetadata={e => setVideoDuration(e.currentTarget.duration || 0)}
               />
               <ShortCutter projectId={id!} playerRef={playerRef} chapters={chapters} version={videoVersion} />
             </div>

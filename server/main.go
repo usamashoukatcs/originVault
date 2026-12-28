@@ -139,6 +139,7 @@ func main() {
 	mux.HandleFunc("DELETE /api/projects/{id}/stats/{date}", handleDeleteStat)
 	mux.HandleFunc("POST /api/projects/{id}/thumbnail", handleGenerateThumbnail)
 	mux.HandleFunc("POST /api/projects/{id}/thumbnail-prompt", handleThumbnailPrompt)
+	mux.HandleFunc("GET /api/projects/{id}/thumbnail-image", handleThumbnailImage)
 	mux.HandleFunc("POST /api/projects/{id}/blog-post", handleGenerateBlogPost)
 	mux.HandleFunc("POST /api/projects/{id}/blog-post/publish", handlePublishBlogPost)
 	mux.HandleFunc("POST /api/projects/{id}/shorts", handleAssembleShorts)
