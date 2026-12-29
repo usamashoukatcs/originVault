@@ -1,4 +1,4 @@
-import type { Project, ProjectSummary, SearchResult, Overlay, Idea, ThumbnailPromptResult, BlogPostResult, Chapter, EngagementPack, TitleVariant, VideoStat, MissingClips, CreditsReport, PacingReport, LoudnessReport, ScreenReport, ShortClip, PictureReport, LinkReport, OpeningReport } from './types'
+import type { Project, ProjectSummary, SearchResult, Overlay, Idea, ThumbnailPromptResult, BlogPostResult, Chapter, EngagementPack, TitleVariant, VideoStat, MissingClips, CreditsReport, PacingReport, LoudnessReport, ScreenReport, ShortClip, PictureReport, LinkReport, OpeningReport, EndScreenReport } from './types'
 
 const BASE = '/api'
 
@@ -72,6 +72,8 @@ export const api = {
   loudness: (id: string) => req<LoudnessReport>('GET', `/projects/${id}/loudness`),
   fixLoudness: (id: string) => req<LoudnessReport>('POST', `/projects/${id}/loudness/fix`),
   pictureCheck: (id: string) => req<PictureReport>('GET', `/projects/${id}/picture-check`),
+  endScreen: (id: string) => req<EndScreenReport>('GET', `/projects/${id}/end-screen`),
+  fixEndScreen: (id: string, seconds: number) => req<EndScreenReport>('POST', `/projects/${id}/end-screen/fix`, { seconds }),
   opening: (id: string) => req<OpeningReport>('GET', `/projects/${id}/opening`),
   checkLinks: (id: string, text: string) => req<LinkReport>('POST', `/projects/${id}/link-check`, { text }),
   listClips: (id: string) => req<ShortClip[]>('GET', `/projects/${id}/clips`),

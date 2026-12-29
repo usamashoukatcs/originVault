@@ -322,3 +322,13 @@ export interface OpeningReport {
   subject_at: number
   warnings: string[]
 }
+
+export interface EndScreenReport {
+  available: boolean
+  error?: string
+  video_seconds: number
+  last_word_at: number
+  room: number
+  covered_words: string
+  covered: number
+}

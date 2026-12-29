@@ -163,6 +163,8 @@ func main() {
 	mux.HandleFunc("GET /api/projects/{id}/screen-check", handleScreenCheck)
 	mux.HandleFunc("POST /api/projects/{id}/upload-package", handleUploadPackage)
 	mux.HandleFunc("POST /api/projects/{id}/loudness/fix", handleFixLoudness)
+	mux.HandleFunc("GET /api/projects/{id}/end-screen", handleEndScreen)
+	mux.HandleFunc("POST /api/projects/{id}/end-screen/fix", handleFixEndScreen)
 	mux.HandleFunc("POST /api/projects/{id}/cues/{idx}/ai-generate", handleGenerateAIImage)
 
 	// ── Overlays ──────────────────────────────────────────────────────────────

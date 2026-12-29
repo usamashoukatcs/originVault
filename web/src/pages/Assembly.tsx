@@ -8,6 +8,7 @@ import ShortCutter from '../components/ShortCutter'
 import LinkCheck from '../components/LinkCheck'
 import FeedPreview from '../components/FeedPreview'
 import OpeningCheck from '../components/OpeningCheck'
+import EndScreenBar from '../components/EndScreenBar'
 import { DESCRIPTION_MAX, TITLE_MAX, formatChapters, hasGuessedTimestamps, sourcesBlock, uploadDescription, uploadTags, withSources } from '../upload'
 
 export default function Assembly() {
@@ -117,9 +118,8 @@ export default function Assembly() {
 
   useEffect(() => {
     if (!id || project?.status !== 'done') return
-    setLoudness(null)
     api.loudness(id).then(setLoudness).catch(() => setLoudness(null))
-  }, [id, project?.status])
+  }, [id, project?.status, videoVersion])
 
   useEffect(() => {
     if (!id || project?.status !== 'done') return
@@ -1124,6 +1124,7 @@ export default function Assembly() {
                 onFix={handleFixLoudness}
               />
               <ScreenCheckBar report={screen} onCue={cue => navigate(`/projects/${id}/cues?cue=${cue + 1}`)} />
+              <EndScreenBar projectId={id!} version={videoVersion} onChanged={() => setVideoVersion(v => v + 1)} />
               <video
                 key={`${id}-${videoVersion}`}
                 ref={playerRef}

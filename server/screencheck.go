@@ -116,5 +116,5 @@ func handleScreenCheck(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	starts := cueStarts(p)
-	jsonOK(w, ScreenReport{Available: true, Black: screenIssues(c.Black, starts), Silence: screenIssues(c.Silence, starts)})
+	jsonOK(w, ScreenReport{Available: true, Black: screenIssues(c.Black, starts), Silence: screenIssues(withoutOutro(c.Silence, p), starts)})
 }
