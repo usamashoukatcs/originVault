@@ -7,6 +7,7 @@ import PerformanceCard from '../components/PerformanceCard'
 import ShortCutter from '../components/ShortCutter'
 import LinkCheck from '../components/LinkCheck'
 import FeedPreview from '../components/FeedPreview'
+import OpeningCheck from '../components/OpeningCheck'
 import { DESCRIPTION_MAX, TITLE_MAX, formatChapters, hasGuessedTimestamps, sourcesBlock, uploadDescription, uploadTags, withSources } from '../upload'
 
 export default function Assembly() {
@@ -1152,6 +1153,9 @@ export default function Assembly() {
             </div>
           )}
         </div>
+
+        {/* Opening check — the first 30 seconds */}
+        {id && <OpeningCheck projectId={id} version={`${project?.status}-${videoVersion}`} onCue={cue => navigate(`/projects/${id}/cues?cue=${cue + 1}`)} />}
 
         {/* Cue overview table */}
         <div className="card overflow-hidden">

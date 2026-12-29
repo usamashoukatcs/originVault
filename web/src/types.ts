@@ -303,3 +303,22 @@ export interface SearchResult {
   height: number
   title: string
 }
+
+export interface OpeningPicture {
+  start: number
+  seconds: number
+  cue: number
+}
+
+export interface OpeningReport {
+  available: boolean
+  window: number
+  first_word_at: number
+  opening_line: string
+  pictures: OpeningPicture[]
+  changes: number
+  longest: OpeningPicture
+  subject: string
+  subject_at: number
+  warnings: string[]
+}

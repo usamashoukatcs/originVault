@@ -158,6 +158,7 @@ func main() {
 	mux.HandleFunc("GET /api/projects/{id}/missing-clips", handleMissingClips)
 	mux.HandleFunc("GET /api/projects/{id}/credits", handleCredits)
 	mux.HandleFunc("GET /api/projects/{id}/pacing", handlePacing)
+	mux.HandleFunc("GET /api/projects/{id}/opening", handleOpening)
 	mux.HandleFunc("GET /api/projects/{id}/loudness", handleLoudness)
 	mux.HandleFunc("GET /api/projects/{id}/screen-check", handleScreenCheck)
 	mux.HandleFunc("POST /api/projects/{id}/upload-package", handleUploadPackage)
